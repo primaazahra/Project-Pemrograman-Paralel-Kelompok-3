@@ -63,7 +63,7 @@ def run_cpu():
 def run_gpu():
     print("[MODE GPU] Menyiapkan benchmark GPU CuPy...")
     out_csv = RAW_DIR / "gpu_results.csv"
-    ensure_csv_header(out_csv)
+    data_dir = Path("verified/topik_a")
 
     try:
         import cupy as cp  # noqa: F401
@@ -72,11 +72,30 @@ def run_gpu():
             "Error: CuPy tidak ditemukan. Jalankan --mode gpu hanya di Google Colab T4."
         )
 
-    # TODO: Hapus tanda # setelah src/gpu_cupy.py dari Naila di-push ke GitHub
-    # from src.gpu_cupy import run_gpu_benchmark
-    # run_gpu_benchmark(data_dir="verified/topik_a", out_csv=out_csv, mesin="nailacolab_t4")
+    stream_path = data_dir / "iq_stream_10M_complex64.npy"
+    if not stream_path.exists():
+        raise SystemExit(
+            f"Error: Dataset terverifikasi belum ada di {stream_path}. "
+            "Jalankan verify --topik A terlebih dahulu."
+        )
 
-    print(f"[SELESAI] File CSV siap diisi di: {out_csv}")
+    import sys
+
+    repo_root = str(Path(__file__).resolve().parent.parent)
+    if repo_root not in sys.path:
+        sys.path.insert(0, repo_root)
+
+    from src.gpu_cupy import run_gpu_benchmark
+
+    if out_csv.exists():
+        out_csv.unlink()
+
+    out_path = run_gpu_benchmark(
+        data_dir=data_dir,
+        out_csv=out_csv,
+        mesin="nailacolab_t4",
+    )
+    print(f"[SELESAI] Benchmark GPU selesai. CSV disimpan di: {out_path}")
 
 
 def run_analyze():
