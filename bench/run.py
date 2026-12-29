@@ -133,3 +133,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+# TODO: Hapus tanda # setelah src/gpu_cupy.py dari Naila di-push ke GitHub
+# from src.gpu_cupy import run_gpu_benchmark
+# run_gpu_benchmark(data_dir="verified/topik_a", out_csv=out_csv, mesin="nailacolab_t4")
