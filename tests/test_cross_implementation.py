@@ -68,9 +68,14 @@ class CrossImplementationCPUTest(unittest.TestCase):
 
     def test_correlation_sequential_vs_numba(self):
         original_threads = get_num_threads()
+        test_threads = min(4, original_threads)
 
         try:
-            set_num_threads(4)
+            set_num_threads(test_threads)
+            print(
+                f"Jumlah thread pengujian CPU: "
+                f"{get_num_threads()}"
+            )
 
             for n in (10_000, 100_000):
                 with self.subTest(N=n):
@@ -117,6 +122,11 @@ class CrossImplementationGPUTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        if not DATASET.exists():
+            raise FileNotFoundError(
+                f"Dataset tidak ditemukan: {DATASET}"
+            )
+
         cls.stream = np.load(DATASET, mmap_mode="r")
 
     def test_fft_three_implementations(self):
