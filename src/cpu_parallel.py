@@ -365,11 +365,22 @@ def run_cpu_benchmark(
             # ==========================================
 
             for p in THREADS:
+                # Atur jumlah thread Numba sesuai konfigurasi eksperimen.
+                set_num_threads(p)
+
+                # Verifikasi jumlah thread yang benar-benar aktif.
+                actual_threads = get_num_threads()
+
                 print(
-                    f"[KORELASI] Numba threads={p}"
+                    f"[KORELASI] Target threads={p}, "
+                    f"Actual threads={actual_threads}"
                 )
 
-                set_num_threads(p)
+                if actual_threads != p:
+                    raise RuntimeError(
+                        f"Jumlah thread Numba tidak sesuai: "
+                        f"target={p}, aktual={actual_threads}"
+                    )
 
                 # Cold JIT compilation.
                 # Hanya dilakukan sekali pada konfigurasi
