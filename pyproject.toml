@@ -1,0 +1,23 @@
+
+[project]
+name = "project-pemrograman-paralel-kelompok-3"
+version = "0.1.0"
+description = "Evaluasi performa dan titik break-even FFT serta korelasi sinyal RF complex64 pada CPU multi-core dan GPU"
+requires-python = ">=3.12"
+dependencies = [
+    "contourpy==1.4.0",
+    "cycler==0.12.1",
+    "fonttools==4.69.1",
+    "kiwisolver==1.5.1",
+    "llvmlite==0.50.0",
+    "matplotlib==3.11.2",
+    "numba==0.68.1",
+    "numpy==2.5.5",
+    "packaging==26.4",
+    "pandas==3.1.2",
+    "pillow==13.0.0",
+    "pyparsing==3.3.4",
+    "python-dateutil==4.0.0",
+    "scipy==1.18.1",
+    "tzdata==2026.6",
+]
