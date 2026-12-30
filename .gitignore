@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+
+# Virtual environment
+.venv/
+venv/
+
+# Testing and cache
+.pytest_cache/
+.mypy_cache/
+.numba_cache/
+
+# Editor
+.vscode/
+.idea/
+
+# Temporary files
+*.log
+.DS_Store
