@@ -60,28 +60,31 @@ Total waktu GPU dihitung dengan memperhitungkan ketiga komponen tersebut:
 
 `t_total_s = t_h2d_s + t_kernel_s + t_d2h_s`
 
-Dependensi GPU dipisahkan dalam `requirements-gpu.txt` agar instalasi CuPy tidak mengganggu environment CPU lokal.
+Dependensi GPU dipisahkan dalam `requirements-gpu.txt` agar instalasi CuPy tidak mengganggu environment CPU.
 
 ## 3. Dataset dan Parameter Pengujian
 
-Dataset utama berupa sinyal I/Q sintetis dengan format `complex64`.
+Dataset yang digunakan berupa sinyal I/Q sintetis bertipe `complex64`. Dataset disiapkan dalam dua berkas:
 
-File dataset utama:
+- `verified/topik_a/iq_stream_10M_complex64.npy`: rangkaian sinyal I/Q sintetis yang berisi 10.000.000 sampel dan digunakan sebagai sumber data utama untuk benchmark.
+- `verified/topik_a/frames_sintetis_N2x128.npz`: kumpulan frame sinyal I/Q sintetis berukuran 2 × 128.
 
-`verified/topik_a/iq_stream_10M_complex64.npy`
+Data sintetis dibuat menggunakan generator versi 2.0.0 dengan seed 2026. Konfigurasi sinyal mencakup modulasi QPSK, 8 samples per symbol, dan SNR 10 dB. Penggunaan seed yang tetap membantu proses pembuatan dataset dilakukan kembali secara konsisten.
 
-Dataset menggunakan sinyal QPSK sintetis dengan konfigurasi 8 samples per symbol dan SNR 10 dB. Dataset dibangkitkan menggunakan seed 2026.
+Informasi dataset dicatat dalam `verified/topik_a/dataset_manifest.json`. Manifest digunakan sebagai dokumentasi dataset, termasuk informasi pemeriksaan integritas melalui nilai SHA-256 apabila tercantum pada manifest. Pemeriksaan dataset dilakukan menggunakan skrip verifikasi yang tersedia pada proyek. Dataset yang telah diperiksa memperoleh status lolos verifikasi (`A=LOLOS`).
+
+File dataset mentah tidak disimpan di repository karena ukurannya besar. File tersebut harus tersedia secara lokal sebelum benchmark dijalankan. Repository menyimpan manifest dan dokumentasi dataset agar informasi dataset tetap dapat diperiksa.
 
 Parameter eksperimen:
 
 | Parameter | Nilai |
 |---|---|
 | Ukuran data | 10⁴, 10⁵, 10⁶, 10⁷ |
-| Tipe data input | complex64 |
-| Tipe data output | complex64 |
+| Tipe data input | `complex64` |
+| Tipe data output | `complex64` |
 | Panjang template korelasi | 128 |
 | Template | `stream[:128]` |
-| Mode korelasi | valid |
+| Mode korelasi | `valid` |
 | Konjugasi template | `conj(t[j])` |
 | Konfigurasi thread CPU | 1, 2, 4, 8 |
 | Pengulangan pengukuran | Minimal 5 kali |
@@ -101,49 +104,59 @@ Semua implementasi harus menggunakan definisi operasi, tipe data, template, dan 
 
 ## 4. Struktur Repository
 
+Struktur utama repository adalah sebagai berikut:
+
 ```text
 repo_kelompok/
 │
 ├── bench/
 │   └── run.py
 │
-├── src/
-│   ├── sequential.py
-│   ├── cpu_parallel.py
-│   ├── gpu_cupy.py
-│   └── inspect_dataset.py
-│
-├── tests/
-│   └── test_correctness.py
-│
-├── verified/
-│   ├── .gitignore
-│   └── topik_a/
-│       └── dataset_manifest.json
-│
 ├── results/
-│   ├── raw/
-│   │   ├── cpu_results.csv
-│   │   └── gpu_results.csv
 │   ├── plots/
+│   ├── raw/
+│   ├── readme
 │   ├── scaling_metrics.csv
 │   └── summary_stats.csv
 │
-├── requirements.txt
-├── requirements-gpu.txt
+├── src/
+│   ├── cpu_parallel.py
+│   ├── gpu_cupy.py
+│   ├── inspect_dataset.py
+│   ├── readme
+│   └── sequential.py
+│
+├── tests/
+│   ├── readme
+│   ├── test_correctness.py
+│   └── test_cross_implementation.py
+│
+├── verified/
+│   └── topik_a/
+│       ├── .gitignore
+│       ├── dataset_manifest.json
+│       └── readme
+│
 ├── .gitignore
-└── README.md
+├── README.md
+├── requirements-gpu.txt
+└── requirements.txt
 ```
 
 Catatan:
 
-- Struktur `results/raw/` dan `results/plots/` digunakan untuk menyimpan hasil eksperimen dan visualisasi.
-- File dataset aktual tidak disimpan dalam repository karena ukurannya besar.
-- File `dataset_manifest.json` digunakan sebagai dokumentasi dataset.
+- `bench/` berisi program untuk menjalankan benchmark dan analisis.
+- `src/` berisi implementasi sequential, CPU parallel, GPU, dan pemeriksaan dataset.
+- `tests/` berisi pengujian correctness dan pengujian antarimplementasi.
+- `verified/topik_a/` berisi manifest dan dokumentasi dataset.
+- `results/raw/` digunakan untuk menyimpan hasil eksperimen mentah, sedangkan `results/plots/` digunakan untuk menyimpan visualisasi.
+- File dataset aktual tidak disimpan dalam repository karena ukurannya besar dan dikecualikan melalui `.gitignore`.
 - Dataset harus tersedia secara lokal sesuai struktur direktori yang ditentukan sebelum benchmark dijalankan.
-- File hasil benchmark mentah disimpan terpisah untuk implementasi CPU dan GPU.
+- Hasil CSV eksperimen dapat disimpan secara lokal dan tidak harus dimasukkan ke commit dokumentasi.
 
 ## 5. Lingkungan Eksperimen
+
+Pengujian CPU dan GPU dilakukan pada lingkungan yang berbeda. Karena itu, spesifikasi perangkat dan versi library masing-masing dicatat secara terpisah.
 
 ### 5.1 Lingkungan CPU
 
@@ -194,18 +207,30 @@ Versi library yang digunakan sesuai environment Python CPU:
 
 ### 5.3 Lingkungan GPU
 
-Pengujian GPU dilakukan menggunakan Google Colab dengan akselerator NVIDIA T4.
+Pengujian GPU dilakukan menggunakan Google Colab dengan akselerator NVIDIA Tesla T4.
 
-Spesifikasi dan versi library GPU dicatat berdasarkan environment Google Colab yang digunakan.
+| Komponen | Spesifikasi |
+|---|---|
+| GPU | NVIDIA Tesla T4 |
+| VRAM | 15360 MiB |
+| Driver NVIDIA | 580.82.07 |
+| CUDA | 13.0 |
+| CPU | 2 vCPU (1 core fisik terbaca oleh environment) |
+| RAM | 12.67 GiB |
+| Sistem operasi | Linux 6.6.159+ dengan glibc 2.39 |
+| Python | 3.13.18 |
+| GIL | Aktif |
+
+Versi library GPU:
+
+| Library | Versi |
+|---|---|
+| CuPy | 14.0.1 (`cupy-cuda13x`) |
+| NumPy | 2.4.6 |
+| SciPy | 1.16.3 |
+| Pandas | 2.2.3 |
 
 Dependensi GPU dipisahkan dalam `requirements-gpu.txt` agar instalasi CuPy tidak mengganggu environment CPU lokal.
-
-Isi dependensi GPU:
-
-- `cupy-cuda13x==14.0.1`
-- `numpy==2.4.6`
-- `scipy==1.16.3`
-- `pandas==2.2.3`
 
 ### 5.4 Konfigurasi Threading
 
@@ -217,7 +242,7 @@ OPENBLAS_NUM_THREADS=1
 MKL_NUM_THREADS=1
 ```
 
-Ketiga variabel tersebut ditetapkan sebelum library komputasi diimpor melalui `bench/run.py`, dengan mekanisme `os.environ.setdefault()`.
+Ketiga variabel tersebut ditetapkan sebelum library komputasi diimpor melalui `bench/run.py`, dengan mekanisme `os.environ.setdefault()`. Mekanisme tersebut menetapkan nilai `1` apabila variabel terkait belum memiliki nilai sebelumnya; jika variabel telah ditetapkan, nilai yang ada tidak ditimpa.
 
 Numba menggunakan backend OpenMP (`omp`). Jumlah thread korelasi dikonfigurasi menggunakan `set_num_threads(p)` dan diperiksa menggunakan `get_num_threads()`.
 
@@ -252,15 +277,16 @@ pip install -r requirements.txt
 
 ### 6.4 Persiapan Dataset
 
-Pastikan dataset telah tersedia pada:
+Pastikan dataset telah tersedia secara lokal pada lokasi berikut:
 
 ```text
 verified/topik_a/iq_stream_10M_complex64.npy
+verified/topik_a/frames_sintetis_N2x128.npz
 ```
 
-File dataset tidak otomatis tersedia melalui clone repository karena file data dikecualikan dari Git.
+File dataset tidak otomatis tersedia melalui clone repository karena file data dikecualikan dari Git. Dataset harus disiapkan secara terpisah sebelum menjalankan benchmark CPU maupun GPU.
 
-Dataset harus disiapkan secara terpisah sebelum menjalankan benchmark CPU maupun GPU.
+Pastikan file yang digunakan sesuai dengan informasi pada `verified/topik_a/dataset_manifest.json`.
 
 ## 7. Menjalankan Eksperimen
 
@@ -282,7 +308,7 @@ results/raw/cpu_results.csv
 
 Benchmark CPU mencakup pengujian FFT dan korelasi menggunakan implementasi sekuensial dan paralel.
 
-Pengukuran CPU menggunakan `time.perf_counter()`. Setiap konfigurasi menjalani warmup sebelum pengukuran utama, dengan minimal lima pengulangan pengukuran. Waktu kompilasi awal JIT Numba dicatat secara terpisah pada fase `cold_start_jit` agar tidak tercampur dengan waktu eksekusi normal.
+Pengukuran CPU menggunakan `time.perf_counter()`. Setiap konfigurasi menjalani warm-up sebelum pengukuran utama, dengan minimal lima pengulangan pengukuran. Waktu kompilasi awal JIT Numba dicatat secara terpisah pada fase `cold_start_jit` agar tidak tercampur dengan waktu eksekusi normal. Untuk korelasi Numba, waktu cold start mencakup kompilasi JIT dan satu eksekusi pertama fungsi paralel.
 
 **Catatan:** Program tidak akan menimpa file CPU hasil benchmark yang sudah ada dan tidak kosong. Pastikan file output belum tersedia atau telah diamankan sebelum menjalankan ulang benchmark.
 
@@ -358,7 +384,7 @@ Mode analisis hanya membaca file CPU dan GPU yang tersedia di `results/raw/`. Ji
 
 ## 8. Format Data CSV
 
-Data mentah CPU dan GPU menggunakan struktur kolom yang sama:
+Data mentah CPU dan GPU menggunakan struktur kolom berikut:
 
 | Kolom | Keterangan |
 |---|---|
@@ -421,8 +447,15 @@ Waktu yang dibutuhkan untuk menyelesaikan operasi komputasi.
 Speedup digunakan untuk mengetahui peningkatan performa implementasi paralel dibandingkan baseline.
 
 \[
-S(p)=\frac{T_1}{T_p}
+S(p)=\frac{T_{\text{baseline}}}{T_p}
 \]
+
+Dua jenis baseline digunakan dalam analisis:
+
+- **Absolute speedup:** menggunakan waktu implementasi sekuensial sebagai baseline.
+- **Relative speedup:** menggunakan waktu implementasi paralel dengan `p = 1` sebagai baseline.
+
+Dengan demikian, untuk absolute speedup, pembilang merupakan waktu sekuensial. Untuk relative speedup, pembilang merupakan waktu CPU parallel pada satu thread.
 
 ### 9.3 Efficiency
 
@@ -440,12 +473,7 @@ Metrik Karp-Flatt digunakan untuk memperkirakan bagian serial dan overhead paral
 e=\frac{1/S(p)-1/p}{1-1/p}
 \]
 
-Analisis membedakan:
-
-- **Absolute speedup:** perbandingan implementasi paralel terhadap implementasi sekuensial.
-- **Relative speedup:** perbandingan implementasi paralel pada jumlah thread tertentu terhadap implementasi paralel dengan p = 1.
-
-Pembedaan ini dilakukan agar pengaruh optimasi implementasi dan pengaruh penambahan thread dapat dianalisis secara terpisah.
+Perhitungan Karp-Flatt dilakukan untuk `p > 1`, karena persamaan tersebut tidak terdefinisi pada `p = 1`.
 
 ### 9.5 Break-Even Point
 
@@ -460,7 +488,7 @@ Ukuran data ketika waktu GPU mulai lebih rendah dibandingkan CPU digunakan untuk
 Setiap implementasi dibandingkan dengan hasil referensi menggunakan normalized relative L2 error:
 
 \[
-\text{Error}=\frac{\|a-b\|}{\|a\|}
+\text{Error}=\frac{\|a-b\|_2}{\|a\|_2}
 \]
 
 Hasil dinyatakan benar apabila:
@@ -475,7 +503,13 @@ Pengujian correctness mencakup operasi FFT dan korelasi. Pengujian dasar dapat d
 PYTHONPATH=. python tests/test_correctness.py
 ```
 
-Pengujian ini memeriksa kesesuaian bentuk output, tipe data, dan relative L2 error terhadap hasil referensi.
+Pengujian antarimplementasi dapat dijalankan menggunakan:
+
+```bash
+PYTHONPATH=. python -m pytest tests/test_cross_implementation.py
+```
+
+Pengujian memeriksa kesesuaian bentuk output, tipe data, dan normalized relative L2 error terhadap hasil referensi.
 
 ## 11. Pembagian Tugas Kelompok
 
@@ -496,6 +530,14 @@ Luaran utama proyek meliputi:
 4. Grafik perbandingan performa CPU dan GPU.
 5. Analisis empiris titik break-even CPU multi-core dan GPU.
 6. Dokumentasi lingkungan eksperimen dan prosedur reproduksi.
+
+## 13. Acknowledgment dan Penggunaan AI
+
+Tim mengucapkan terima kasih kepada seluruh anggota kelompok yang telah bekerja sama dalam menyelesaikan penelitian ini.
+
+Dalam proses pengerjaan proyek, Artificial Intelligence (AI) digunakan sebagai alat bantu untuk membuat dan mengembangkan beberapa bagian kode program, menyusun skrip generator dan verifikasi dataset, mencari solusi ketika ditemukan kesalahan pada program, serta memperbaiki penulisan dokumentasi agar lebih mudah dipahami. Kode yang dikembangkan dengan bantuan AI tetap diperiksa dan dijalankan kembali untuk memastikan fungsinya sesuai dengan kebutuhan penelitian.
+
+Seluruh angka dan hasil pengujian yang disajikan dalam proyek ini diperoleh dari file CSV hasil eksperimen, sedangkan hasil verifikasi dataset didasarkan pada keluaran skrip verifikasi yang dijalankan. AI tidak digunakan untuk membuat atau mengubah hasil pengujian. Setiap anggota kelompok bertanggung jawab untuk memahami kode program, metode, proses verifikasi, dan hasil penelitian yang disusun dalam proyek ini.
 
 ---
 
