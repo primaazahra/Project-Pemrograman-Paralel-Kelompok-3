@@ -15,7 +15,7 @@ Ukuran data yang digunakan adalah:
 
 ## 2. Metode dan Implementasi
 
-Proyek membandingkan tiga pendekatan komputasi:
+Proyek membandingkan tiga pendekatan komputasi, yaitu komputasi sekuensial, CPU parallel, dan GPU.
 
 ### 2.1 Komputasi Sekuensial
 
@@ -24,7 +24,7 @@ Implementasi baseline menggunakan:
 - FFT: `numpy.fft.fft`
 - Korelasi: perulangan sekuensial menggunakan Python.
 
-Implementasi sekuensial digunakan sebagai baseline untuk membandingkan performa implementasi paralel.
+Implementasi sekuensial digunakan sebagai baseline untuk membandingkan performa implementasi paralel. Baseline ini menjadi acuan pengukuran speedup absolut, sedangkan implementasi paralel dengan satu thread digunakan sebagai acuan speedup relatif.
 
 ### 2.2 Komputasi CPU Parallel
 
@@ -37,7 +37,13 @@ Pengujian strong scaling dilakukan menggunakan konfigurasi:
 
 `p = 1, 2, 4, 8`
 
-Jumlah thread aktual pada implementasi korelasi Numba juga diperiksa untuk memastikan kesesuaian antara jumlah thread yang diminta dan yang digunakan.
+Implementasi korelasi Numba menggunakan backend threading OpenMP (`omp`). Jumlah thread dikonfigurasi menggunakan `set_num_threads(p)` dan diverifikasi melalui `get_num_threads()` sebelum pengukuran.
+
+Hasil verifikasi menunjukkan bahwa seluruh konfigurasi 1, 2, 4, dan 8 thread berhasil diterapkan sesuai target.
+
+Untuk mengurangi risiko oversubscription akibat penggunaan thread secara bersamaan oleh beberapa library komputasi, variabel lingkungan `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, dan `MKL_NUM_THREADS` ditetapkan menjadi `1` sebelum library komputasi diimpor melalui program benchmark. Pengaturan jumlah thread Numba tetap dilakukan secara terpisah menggunakan `set_num_threads(p)`.
+
+FFT menggunakan implementasi SciPy yang telah dioptimalkan dan menyediakan dukungan pengaturan worker. Implementasi FFT manual menggunakan Numba tidak dipilih karena akan menambah kompleksitas algoritma dan bukan fokus utama eksperimen. Pendekatan multiprocessing juga tidak digunakan karena berpotensi menimbulkan overhead komunikasi antarproses dan pemindahan data, terutama pada ukuran sinyal yang besar.
 
 ### 2.3 Komputasi GPU
 
@@ -50,7 +56,11 @@ Operasi yang diuji:
 
 Waktu transfer Host-to-Device (H2D), waktu eksekusi kernel, dan transfer Device-to-Host (D2H) dicatat secara terpisah.
 
-Total waktu GPU dihitung dengan memperhitungkan ketiga komponen tersebut.
+Total waktu GPU dihitung dengan memperhitungkan ketiga komponen tersebut:
+
+`t_total_s = t_h2d_s + t_kernel_s + t_d2h_s`
+
+Dependensi GPU dipisahkan dalam `requirements-gpu.txt` agar instalasi CuPy tidak mengganggu environment CPU lokal.
 
 ## 3. Dataset dan Parameter Pengujian
 
@@ -67,14 +77,19 @@ Parameter eksperimen:
 | Parameter | Nilai |
 |---|---|
 | Ukuran data | 10⁴, 10⁵, 10⁶, 10⁷ |
-| Tipe data | complex64 |
+| Tipe data input | complex64 |
+| Tipe data output | complex64 |
 | Panjang template korelasi | 128 |
+| Template | `stream[:128]` |
 | Mode korelasi | valid |
-| Konjugasi template | conj(t[j]) |
-| Template | stream[:128] |
+| Konjugasi template | `conj(t[j])` |
 | Konfigurasi thread CPU | 1, 2, 4, 8 |
-| Pengulangan pengukuran | 5 kali |
+| Pengulangan pengukuran | Minimal 5 kali |
 | Ambang relative L2 error | < 10⁻⁴ |
+| Label mesin CPU | `laptop_elsa` |
+| Label mesin GPU | `nailacolab_t4` |
+
+Template korelasi diambil dari 128 sampel pertama sinyal, yaitu `stream[:128]`. Korelasi menggunakan mode valid, sehingga panjang output adalah `N - 128 + 1`.
 
 Definisi korelasi yang digunakan:
 
@@ -82,7 +97,7 @@ Definisi korelasi yang digunakan:
 R[k]=\sum_{j=0}^{127}x[k+j]\cdot\operatorname{conj}(t[j])
 \]
 
-Semua implementasi harus menggunakan definisi operasi, tipe data, dan parameter yang konsisten agar hasil perbandingan valid.
+Semua implementasi harus menggunakan definisi operasi, tipe data, template, dan parameter yang konsisten agar hasil perbandingan valid.
 
 ## 4. Struktur Repository
 
@@ -126,6 +141,7 @@ Catatan:
 - File dataset aktual tidak disimpan dalam repository karena ukurannya besar.
 - File `dataset_manifest.json` digunakan sebagai dokumentasi dataset.
 - Dataset harus tersedia secara lokal sesuai struktur direktori yang ditentukan sebelum benchmark dijalankan.
+- File hasil benchmark mentah disimpan terpisah untuk implementasi CPU dan GPU.
 
 ## 5. Lingkungan Eksperimen
 
@@ -143,10 +159,12 @@ Pengujian CPU dilakukan pada laptop ASUS Vivobook K3605VC.
 | RAM | 16 GB DDR4 |
 | Sistem operasi host | Windows 11 Home Single Language 64-bit |
 | Lingkungan eksekusi | Ubuntu 26.04.1 LTS melalui WSL2 |
+| Kernel WSL2 | Linux 6.18.58.1 |
 | Python | CPython 3.14.4 |
 | GIL | Aktif (standard GIL build) |
 | Power plan | Balanced |
 | Status charger | Terhubung dan charging |
+| Numba threading layer | OpenMP (`omp`) |
 
 Mode daya yang digunakan adalah Balanced, bukan High Performance.
 
@@ -178,6 +196,8 @@ Versi library yang digunakan sesuai environment Python CPU:
 
 Pengujian GPU dilakukan menggunakan Google Colab dengan akselerator NVIDIA T4.
 
+Spesifikasi dan versi library GPU dicatat berdasarkan environment Google Colab yang digunakan.
+
 Dependensi GPU dipisahkan dalam `requirements-gpu.txt` agar instalasi CuPy tidak mengganggu environment CPU lokal.
 
 Isi dependensi GPU:
@@ -186,6 +206,26 @@ Isi dependensi GPU:
 - `numpy==2.4.6`
 - `scipy==1.16.3`
 - `pandas==2.2.3`
+
+### 5.4 Konfigurasi Threading
+
+Benchmark CPU menggunakan pengaturan variabel lingkungan berikut:
+
+```bash
+OMP_NUM_THREADS=1
+OPENBLAS_NUM_THREADS=1
+MKL_NUM_THREADS=1
+```
+
+Ketiga variabel tersebut ditetapkan sebelum library komputasi diimpor melalui `bench/run.py`, dengan mekanisme `os.environ.setdefault()`.
+
+Numba menggunakan backend OpenMP (`omp`). Jumlah thread korelasi dikonfigurasi menggunakan `set_num_threads(p)` dan diperiksa menggunakan `get_num_threads()`.
+
+Pengujian verifikasi menunjukkan bahwa konfigurasi target 1, 2, 4, dan 8 thread berhasil diterapkan sesuai jumlah thread yang dikembalikan oleh Numba, termasuk ketika ketiga variabel lingkungan tersebut bernilai `1`.
+
+SciPy FFT menggunakan parameter `workers=p` untuk mengatur worker pada operasi FFT. Pengujian fungsi FFT berhasil dijalankan pada konfigurasi `workers=1, 2, 4, dan 8`.
+
+Python yang digunakan merupakan standard GIL build dengan GIL aktif. Paralelisme korelasi Numba dijalankan melalui kode native yang dikompilasi dengan backend OpenMP, sedangkan pengaturan worker FFT dilakukan melalui mekanisme SciPy. Dengan demikian, status GIL aktif tidak berarti bahwa seluruh operasi paralel harus dijalankan sebagai bytecode Python biasa.
 
 ## 6. Instalasi dan Persiapan
 
@@ -242,6 +282,8 @@ results/raw/cpu_results.csv
 
 Benchmark CPU mencakup pengujian FFT dan korelasi menggunakan implementasi sekuensial dan paralel.
 
+Pengukuran CPU menggunakan `time.perf_counter()`. Setiap konfigurasi menjalani warmup sebelum pengukuran utama, dengan minimal lima pengulangan pengukuran. Waktu kompilasi awal JIT Numba dicatat secara terpisah pada fase `cold_start_jit` agar tidak tercampur dengan waktu eksekusi normal.
+
 **Catatan:** Program tidak akan menimpa file CPU hasil benchmark yang sudah ada dan tidak kosong. Pastikan file output belum tersedia atau telah diamankan sebelum menjalankan ulang benchmark.
 
 ### 7.2 Benchmark GPU
@@ -265,7 +307,7 @@ Pemeriksaan GPU dapat dilakukan menggunakan:
 
 Clone repository dan instal dependensi:
 
-```bash
+```python
 !git clone https://github.com/primaazahra/Project-Pemrograman-Paralel-Kelompok-3.git
 %cd Project-Pemrograman-Paralel-Kelompok-3
 !pip install -r requirements-gpu.txt
@@ -273,7 +315,7 @@ Clone repository dan instal dependensi:
 
 Setelah dataset tersedia di `verified/topik_a/iq_stream_10M_complex64.npy`, jalankan:
 
-```bash
+```python
 !python bench/run.py --mode gpu
 ```
 
@@ -335,17 +377,36 @@ Data mentah CPU dan GPU menggunakan struktur kolom yang sama:
 
 Nilai waktu menggunakan satuan detik.
 
+Nilai `operasi` yang digunakan:
+
+- `fft`
+- `korelasi`
+
+Nilai `implementasi` yang digunakan:
+
+- `numpy_seq`
+- `loop_seq`
+- `scipy_fft`
+- `numba_prange`
+- `cupy_fft`
+- `cupy_korelasi`
+
 Fase pengukuran yang digunakan:
 
-- `cold_start_init`: inisialisasi awal.
-- `cold_start_plan`: pembuatan plan awal GPU.
-- `cold_start_jit`: kompilasi awal Numba.
+- `cold_start_init`: inisialisasi awal GPU.
+- `cold_start_plan`: pembuatan plan awal cuFFT.
+- `cold_start_jit`: kompilasi awal dan eksekusi pertama fungsi Numba.
 - `warmup`: pemanasan implementasi sebelum pengukuran.
 - `ukur`: pengukuran utama.
 
 Fase warm-up dan cold start dipisahkan dari fase ukur agar waktu kompilasi dan inisialisasi tidak tercampur dengan pengukuran utama.
 
 Pada implementasi CPU, kolom H2D, kernel, dan D2H tidak digunakan. Pada implementasi GPU, total waktu mencakup H2D, kernel, dan D2H.
+
+Label mesin yang digunakan:
+
+- `laptop_elsa`: benchmark CPU lokal.
+- `nailacolab_t4`: benchmark GPU Google Colab T4.
 
 ## 9. Metrik Evaluasi
 
