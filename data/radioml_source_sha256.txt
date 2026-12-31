@@ -1,0 +1,71 @@
+﻿
+RADIOML 2016.10A SOURCE AND CHECKSUM RECORD
+===========================================
+
+sumber_url:
+https://www.deepsig.ai/datasets/
+
+tanggal_unduh:
+2026-12-31
+
+ARSIP ASLI
+----------
+arsip: RML2016.10a.tar.bz2
+ukuran_arsip_byte: 228491318
+sha256_arsip:
+7a1603dd61e557f45b6e113dc0c59be02a14509b77856c31bbb324a993f7974c
+
+FILE HASIL EKSTRAKSI
+--------------------
+file_ekstrak:
+verified/topik_a/RML2016.10a_dict.pkl
+
+ukuran_pkl_byte: 640919653
+
+sha256_pkl:
+b29ccc25b00d0718cd3b70ffa9158662ec83f6d9b63ffd845c7bcbe3b3096e8c
+
+VERIFIKASI DATASET
+------------------
+total_frame_aktual: 220000
+jumlah_kunci: 220
+
+template_key: ('QPSK', 18)
+template_frame_idx_in_key: 0
+idx_template_global: 199000
+
+LISENSI
+-------
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+(CC BY-NC-SA 4.0).
+
+Pemegang hak cipta: DeepSig Inc. (2016, 2018).
+
+Dokumen lisensi asli:
+verified/topik_a/LICENSE.TXT
+
+Salinan dokumentasi:
+data/LICENSE.TXT
+
+Status:
+Terkonfirmasi melalui pemeriksaan LICENSE.TXT asli.
+
+CATATAN VERIFIKASI
+------------------
+RadioML diunduh secara manual dari DeepSig karena tidak disediakan
+dalam paket dataset dosen.
+
+dataset_manifest.json asli tetap khusus dua berkas sintetis
+dengan seed 2026 dan versi generator 2.0.0.
+
+SHA-256 RadioML merupakan bukti sumber dan pemeriksaan integritas
+lokal, bukan hasil verify --topik A [OK].
+
+SUMBER MIRROR
+-------------
+url_mirror:
+https://drive.google.com/file/d/17jaD1GsR-QD-cxGYcE5JfxBfjHtC85Nx/view
+
+catatan:
+Mirror Google Drive yang dibagikan oleh anggota kelompok.
+Digunakan sebagai jalur alternatif untuk memperoleh arsip RadioML.
