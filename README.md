@@ -133,7 +133,7 @@ Hasil pengujian batch disimpan secara terpisah dalam beberapa berkas:
 - `results/raw/rml_gpu_results.csv`
 - `results/raw/rml_seq_results.csv`
 
-Hasil pengujian tersebut digunakan dalam analisis perbandingan performa korelasi batch antara CPU sequential dan GPU. Pengujian ini merupakan eksperimen tambahan dan tidak menggantikan benchmark utama FFT serta korelasi stream.
+Hasil pengujian tersebut digunakan dalam analisis perbandingan performa korelasi batch antara CPU sequential, CPU parallel, dan GPU. Pengujian ini merupakan eksperimen tambahan dan tidak menggantikan benchmark utama FFT serta korelasi stream.
 
 ### 3.4 Parameter Pengujian
 
@@ -172,11 +172,13 @@ Project-Pemrograman-Paralel-Kelompok-3/
 │
 ├── bench/
 │   ├── __init__.py
-│   ├── control_fft_order.py
+│   ├── control_cufft_order.py
 │   ├── rml_batch.py
 │   ├── run.py
 │   ├── run_rml_seq.py
 │   └── validate_gpu_and_noop.py
+│
+├── bukti_gpu/
 │
 ├── data/
 │   ├── download_verified_datasets.py
@@ -225,12 +227,12 @@ Project-Pemrograman-Paralel-Kelompok-3/
 ├── verified/
 │   ├── topik_a/
 │   │   ├── dataset_manifest.json
-│   │   ├── readme
-│   │   └── .gitignore
+│   │   └── readme
 │   └── .gitignore
 │
 ├── .gitignore
 ├── README.md
+├── nailacolab_t4.ipynb
 ├── pyproject.toml
 ├── requirements-gpu.txt
 ├── requirements.txt
@@ -240,6 +242,7 @@ Project-Pemrograman-Paralel-Kelompok-3/
 **Catatan:**
 
 - `bench/` berisi program untuk menjalankan benchmark, pengujian korelasi batch, dan validasi GPU.
+- `bukti_gpu/` berisi dokumentasi atau bukti pendukung eksperimen GPU.
 - `data/` berisi skrip pengunduhan dataset, catatan pemeriksaan integritas SHA-256, dan informasi lisensi dataset RadioML.
 - `results/` berisi hasil pengukuran, dokumentasi pengujian, ringkasan analisis, serta visualisasi.
 - `results/raw/` berisi data mentah hasil eksperimen CPU, GPU, dan pengujian batch RadioML.
@@ -248,6 +251,7 @@ Project-Pemrograman-Paralel-Kelompok-3/
 - `tests/` berisi program pengujian correctness dan pengujian antarimplementasi.
 - `verified/` digunakan untuk menyimpan dokumentasi dataset dan pengaturan berkas dataset yang dikecualikan dari repository.
 - `verified/topik_a/dataset_manifest.json` digunakan sebagai manifest utama untuk dokumentasi dataset.
+- `nailacolab_t4.ipynb` merupakan notebook eksperimen GPU.
 - `requirements.txt` berisi dependensi untuk lingkungan CPU.
 - `requirements-gpu.txt` berisi dependensi untuk lingkungan GPU.
 - `pyproject.toml` dan `uv.lock` digunakan untuk konfigurasi serta pengelolaan dependensi proyek.
