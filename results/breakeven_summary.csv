@@ -1,5 +1,0 @@
-operasi,pembanding_cpu,status,x_star,t_star_s,x_low,x_high,t_cpu_low_s,t_cpu_high_s,t_gpu_low_s,t_gpu_high_s,method,x_min
-fft,cpu_terbaik_per_N,crossed,64471.43794599716,0.000511502097717552,10000.0,100000.0,3.621699988798355e-05,0.0009543220003251,0.0001857279986143,0.0006493440121412,log_linear_interpolation,
-fft,cpu_p8,crossed,57198.88628031152,0.0004792822446620053,10000.0,100000.0,3.638800035332679e-05,0.0010945639996862,0.0001857279986143,0.0006493440121412,log_linear_interpolation,
-korelasi,cpu_terbaik_per_N,below_min,,,,,,,,,observed_bound,10000.0
-korelasi,cpu_p8,below_min,,,,,,,,,observed_bound,10000.0
