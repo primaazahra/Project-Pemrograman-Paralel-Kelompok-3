@@ -6,7 +6,7 @@ Proyek ini mengevaluasi performa komputasi sekuensial, CPU multi-core, dan GPU d
 
 Eksperimen dilakukan untuk mengetahui pengaruh ukuran data dan tingkat paralelisme terhadap waktu eksekusi, serta menentukan titik ketika GPU mulai memberikan performa lebih baik dibandingkan CPU multi-core.
 
-Ukuran data yang digunakan adalah:
+Ukuran data yang digunakan dalam benchmark utama adalah:
 
 - N = 10.000 sampel
 - N = 100.000 sampel
@@ -64,18 +64,47 @@ Dependensi GPU dipisahkan dalam `requirements-gpu.txt` agar instalasi CuPy tidak
 
 ## 3. Dataset dan Parameter Pengujian
 
-Dataset yang digunakan berupa sinyal I/Q sintetis bertipe `complex64`. Dataset disiapkan dalam dua berkas:
+Penelitian ini menggunakan dua jenis dataset, yaitu dataset RadioML 2016.10a dan dataset I/Q sintetis. Kedua dataset memiliki karakteristik yang berbeda dan disiapkan untuk mendukung kebutuhan pengujian serta evaluasi pemrosesan sinyal.
+
+### 3.1 Dataset RadioML 2016.10a
+
+Dataset RadioML 2016.10a diperoleh dari DeepSig melalui halaman resmi [DeepSig Dataset](https://www.deepsig.ai/datasets/). Dataset ini berisi sinyal radio yang dikelompokkan berdasarkan jenis modulasi dan nilai Signal-to-Noise Ratio (SNR).
+
+Karakteristik dataset yang diperoleh adalah sebagai berikut:
+
+- Jumlah keseluruhan: 220.000 frame.
+- Jumlah kombinasi modulasi dan SNR: 220.
+- Jumlah jenis modulasi: 11.
+- Rentang SNR: −20 dB hingga 18 dB dengan interval 2 dB.
+- Jumlah frame untuk setiap kombinasi: 1.000.
+- Bentuk setiap frame: `(2, 128)`, yang terdiri atas komponen In-phase (I) dan Quadrature (Q).
+
+Sebelas jenis modulasi yang terdapat dalam dataset adalah:
+
+`8PSK`, `AM-DSB`, `AM-SSB`, `BPSK`, `CPFSK`, `GFSK`, `PAM4`, `QAM16`, `QAM64`, `QPSK`, dan `WBFM`.
+
+Berkas dataset hasil ekstraksi disimpan dengan nama `RML2016.10a_dict.pkl` pada direktori `verified/topik_a/`.
+
+Integritas berkas diperiksa menggunakan algoritma SHA-256. Informasi sumber unduhan, ukuran berkas, nilai hash, dan lisensi dicatat dalam `data/radioml_source_sha256.txt`.
+
+Dataset RadioML 2016.10a disertai lisensi Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0). Salinan informasi lisensi disimpan dalam `data/LICENSE.TXT`.
+
+Dataset RadioML didokumentasikan secara terpisah dari dataset sintetis. Penggunaannya pada pengujian batch dan analisis tambahan dibedakan dari benchmark utama yang menggunakan stream sinyal sintetis.
+
+### 3.2 Dataset I/Q Sintetis
+
+Selain RadioML, penelitian ini menggunakan dataset I/Q sintetis yang dibuat menggunakan generator versi 2.0.0 dengan seed 2026. Konfigurasi sinyal mencakup modulasi QPSK, 8 samples per symbol, dan SNR 10 dB. Penggunaan seed tetap membantu proses pembangkitan dataset dilakukan kembali secara konsisten.
+
+Dataset sintetis disimpan dalam dua berkas:
 
 - `verified/topik_a/iq_stream_10M_complex64.npy`: rangkaian sinyal I/Q sintetis yang berisi 10.000.000 sampel dan digunakan sebagai sumber data utama untuk benchmark.
 - `verified/topik_a/frames_sintetis_N2x128.npz`: kumpulan frame sinyal I/Q sintetis berukuran 2 × 128.
 
-Data sintetis dibuat menggunakan generator versi 2.0.0 dengan seed 2026. Konfigurasi sinyal mencakup modulasi QPSK, 8 samples per symbol, dan SNR 10 dB. Penggunaan seed yang tetap membantu proses pembuatan dataset dilakukan kembali secara konsisten.
+Informasi dataset sintetis dicatat dalam `verified/topik_a/dataset_manifest.json`. Manifest memuat informasi berkas, parameter pembangkitan, dan nilai SHA-256 untuk pemeriksaan integritas dataset.
 
-Informasi dataset dicatat dalam `verified/topik_a/dataset_manifest.json`. Manifest digunakan sebagai dokumentasi dataset, termasuk informasi pemeriksaan integritas melalui nilai SHA-256 apabila tercantum pada manifest. Pemeriksaan dataset dilakukan menggunakan skrip verifikasi yang tersedia pada proyek. Dataset yang telah diperiksa memperoleh status lolos verifikasi (`A=LOLOS`).
+Pemeriksaan dataset dilakukan menggunakan skrip verifikasi yang tersedia pada proyek. Dataset sintetis yang telah diperiksa memperoleh status lolos verifikasi (`A=LOLOS`).
 
-File dataset mentah tidak disimpan di repository karena ukurannya besar. File tersebut harus tersedia secara lokal sebelum benchmark dijalankan. Repository menyimpan manifest dan dokumentasi dataset agar informasi dataset tetap dapat diperiksa.
-
-Parameter eksperimen:
+### 3.3 Parameter Pengujian
 
 | Parameter | Nilai |
 |---|---|
@@ -100,7 +129,7 @@ Definisi korelasi yang digunakan:
 R[k]=\sum_{j=0}^{127}x[k+j]\cdot\operatorname{conj}(t[j])
 \]
 
-Semua implementasi harus menggunakan definisi operasi, tipe data, template, dan parameter yang konsisten agar hasil perbandingan valid.
+Seluruh implementasi harus menggunakan definisi operasi, tipe data, template, dan parameter yang konsisten agar hasil perbandingan valid.
 
 ## 4. Struktur Repository
 
@@ -111,6 +140,12 @@ repo_kelompok/
 │
 ├── bench/
 │   └── run.py
+│
+├── data/
+│   ├── dataset_manifest.json
+│   ├── download_verified_datasets.py
+│   ├── LICENSE.TXT
+│   └── radioml_source_sha256.txt
 │
 ├── results/
 │   ├── plots/
@@ -146,11 +181,12 @@ repo_kelompok/
 Catatan:
 
 - `bench/` berisi program untuk menjalankan benchmark dan analisis.
+- `data/` berisi skrip penyiapan dataset serta dokumentasi sumber, integritas, dan lisensi dataset.
 - `src/` berisi implementasi sequential, CPU parallel, GPU, dan pemeriksaan dataset.
 - `tests/` berisi pengujian correctness dan pengujian antarimplementasi.
-- `verified/topik_a/` berisi manifest dan dokumentasi dataset.
+- `verified/topik_a/` digunakan untuk menyimpan dataset yang telah disiapkan dan diverifikasi beserta manifest dan dokumentasinya.
 - `results/raw/` digunakan untuk menyimpan hasil eksperimen mentah, sedangkan `results/plots/` digunakan untuk menyimpan visualisasi.
-- File dataset aktual tidak disimpan dalam repository karena ukurannya besar dan dikecualikan melalui `.gitignore`.
+- Berkas dataset berukuran besar tidak harus disimpan dalam repository dan dapat dikecualikan melalui `.gitignore`.
 - Dataset harus tersedia secara lokal sesuai struktur direktori yang ditentukan sebelum benchmark dijalankan.
 - Hasil CSV eksperimen dapat disimpan secara lokal dan tidak harus dimasukkan ke commit dokumentasi.
 
@@ -277,16 +313,27 @@ pip install -r requirements.txt
 
 ### 6.4 Persiapan Dataset
 
-Pastikan dataset telah tersedia secara lokal pada lokasi berikut:
+Sebelum menjalankan eksperimen, pastikan dataset yang diperlukan telah tersedia pada direktori yang sesuai.
+
+Dataset sintetis yang digunakan dalam benchmark utama:
 
 ```text
-verified/topik_a/iq_stream_10M_complex64.npy
-verified/topik_a/frames_sintetis_N2x128.npz
+verified/topik_a/
+├── iq_stream_10M_complex64.npy
+└── frames_sintetis_N2x128.npz
 ```
 
-File dataset tidak otomatis tersedia melalui clone repository karena file data dikecualikan dari Git. Dataset harus disiapkan secara terpisah sebelum menjalankan benchmark CPU maupun GPU.
+Informasi dataset sintetis dapat diperiksa melalui `verified/topik_a/dataset_manifest.json`. Skrip penyiapan dataset tersedia pada `data/download_verified_datasets.py`.
 
-Pastikan file yang digunakan sesuai dengan informasi pada `verified/topik_a/dataset_manifest.json`.
+Dataset RadioML 2016.10a merupakan dataset terpisah yang diperoleh dari situs resmi DeepSig. Berkas hasil ekstraksinya adalah:
+
+```text
+verified/topik_a/RML2016.10a_dict.pkl
+```
+
+Informasi sumber unduhan dan integritas dataset RadioML dicatat dalam `data/radioml_source_sha256.txt`, sedangkan informasi lisensinya tersedia dalam `data/LICENSE.TXT`.
+
+File dataset aktual tidak otomatis tersedia melalui clone repository apabila dikecualikan dari Git. Oleh karena itu, dataset perlu disiapkan secara terpisah sebelum digunakan. Setelah penyiapan, pastikan nama, lokasi, dan integritas berkas sesuai dengan dokumentasi yang tersedia.
 
 ## 7. Menjalankan Eksperimen
 
@@ -455,7 +502,7 @@ Dua jenis baseline digunakan dalam analisis:
 - **Absolute speedup:** menggunakan waktu implementasi sekuensial sebagai baseline.
 - **Relative speedup:** menggunakan waktu implementasi paralel dengan `p = 1` sebagai baseline.
 
-Dengan demikian, untuk absolute speedup, pembilang merupakan waktu sekuensial. Untuk relative speedup, pembilang merupakan waktu CPU parallel pada satu thread.
+Untuk absolute speedup, pembilang merupakan waktu sekuensial. Untuk relative speedup, pembilang merupakan waktu CPU parallel pada satu thread.
 
 ### 9.3 Efficiency
 
@@ -515,10 +562,10 @@ Pengujian memeriksa kesesuaian bentuk output, tipe data, dan normalized relative
 
 | Anggota | Tanggung Jawab |
 |---|---|
-| Fathiya | Dataset dan implementasi sequential baseline |
-| Elsa | Implementasi dan eksperimen CPU parallel |
-| Naila | Implementasi dan eksperimen GPU CuPy |
-| Prima | Benchmark integration, analisis metrik, visualisasi, dan break-even analysis |
+| Fathiya | Penyiapan dan verifikasi dataset, implementasi baseline sequential, pemeriksaan cross-test, serta penyusunan dokumentasi dataset dan bagian Pendahuluan, Dataset, Acknowledgment/AI disclosure, dan References. |
+| Elsa | Implementasi dan eksperimen CPU parallel serta dokumentasi lingkungan eksperimen CPU. |
+| Naila | Implementasi dan eksperimen GPU CuPy serta dokumentasi validasi dan lingkungan GPU. |
+| Prima | Integrasi benchmark, analisis metrik, visualisasi, analisis break-even, serta penyusunan bagian awal dan kesimpulan paper. |
 
 ## 12. Luaran Proyek
 
@@ -530,14 +577,15 @@ Luaran utama proyek meliputi:
 4. Grafik perbandingan performa CPU dan GPU.
 5. Analisis empiris titik break-even CPU multi-core dan GPU.
 6. Dokumentasi lingkungan eksperimen dan prosedur reproduksi.
+7. Dokumentasi sumber dan integritas dataset yang digunakan dalam penelitian.
 
 ## 13. Acknowledgment dan Penggunaan AI
 
-Tim mengucapkan terima kasih kepada seluruh anggota kelompok yang telah bekerja sama dalam menyelesaikan penelitian ini.
+Tim mengucapkan terima kasih kepada seluruh anggota kelompok yang telah berkontribusi dan bekerja sama dalam pelaksanaan penelitian ini.
 
-Dalam proses pengerjaan proyek, Artificial Intelligence (AI) digunakan sebagai alat bantu untuk membuat dan mengembangkan beberapa bagian kode program, menyusun skrip generator dan verifikasi dataset, mencari solusi ketika ditemukan kesalahan pada program, serta memperbaiki penulisan dokumentasi agar lebih mudah dipahami. Kode yang dikembangkan dengan bantuan AI tetap diperiksa dan dijalankan kembali untuk memastikan fungsinya sesuai dengan kebutuhan penelitian.
+Dalam proses pengerjaan proyek, Artificial Intelligence (AI) digunakan sebagai alat bantu dalam pengembangan dan pemeriksaan beberapa bagian kode program, penyusunan skrip pembangkitan serta verifikasi dataset, penelusuran solusi terhadap kesalahan program, dan penyuntingan dokumentasi. Setiap kode dan saran yang diperoleh melalui bantuan AI tetap diperiksa serta diuji kembali oleh anggota kelompok sebelum digunakan.
 
-Seluruh angka dan hasil pengujian yang disajikan dalam proyek ini diperoleh dari file CSV hasil eksperimen, sedangkan hasil verifikasi dataset didasarkan pada keluaran skrip verifikasi yang dijalankan. AI tidak digunakan untuk membuat atau mengubah hasil pengujian. Setiap anggota kelompok bertanggung jawab untuk memahami kode program, metode, proses verifikasi, dan hasil penelitian yang disusun dalam proyek ini.
+Seluruh angka dan hasil pengujian yang disajikan dalam proyek diperoleh dari pelaksanaan eksperimen dan berkas hasil pengukuran. Informasi verifikasi dataset didasarkan pada hasil pemeriksaan integritas berkas yang dijalankan. AI tidak digunakan untuk membuat atau memanipulasi hasil eksperimen. Seluruh anggota kelompok tetap bertanggung jawab atas pemahaman, pemeriksaan, dan validitas kode, metode, data, serta hasil penelitian yang disajikan.
 
 ---
 
