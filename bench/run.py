@@ -679,38 +679,43 @@ def _plot_rml_if_available(out_root: Path, raw_dir: Path, plots_dir: Path) -> bo
     import pandas as pd
     import matplotlib.pyplot as plt
 
-    candidates = [
-        out_root / "rml_summary_stats.csv",
-        raw_dir / "rml_gpu_results.csv",
-    ]
-    rml_files = [p for p in candidates if p.exists()]
-    for p in sorted(raw_dir.glob("rml_*.csv")):
-        if p not in rml_files:
-            rml_files.append(p)
+    # Baca hanya CSV mentah agar ringkasan lama tidak dihitung ulang.
+    source_names = (
+        "rml_seq_results.csv",
+        "rml_cpu_results.csv",
+        "rml_gpu_results.csv",
+    )
+    rml_files = [raw_dir / name for name in source_names if (raw_dir / name).is_file()]
 
     if not rml_files:
         print("- [LEWAT] CSV batch 2x128 RadioML belum ditemukan (Fig. 5 & TABLE IX menunggu data).")
         return False
 
     dfs = []
-    for p in rml_files:
-        tmp = pd.read_csv(p)
-        tmp["_source_file"] = p.name
+    for path in rml_files:
+        tmp = pd.read_csv(path)
+        if tmp.empty:
+            print(f"- [LEWAT] CSV kosong: {path}")
+            continue
+        tmp["_source_file"] = path.name
         dfs.append(tmp)
-    df = pd.concat(dfs, ignore_index=True)
+        print(f"- Membaca CSV RML: {path}")
 
-    col_map = {c.lower(): c for c in df.columns}
+    if not dfs:
+        print("- [LEWAT] Semua CSV RML kosong; Fig. 5 dilewati.")
+        return False
+
+    df = pd.concat(dfs, ignore_index=True)
+    col_map = {str(c).lower(): c for c in df.columns}
     k_col = col_map.get("k")
     impl_col = col_map.get("implementasi")
     dataset_col = col_map.get("dataset")
     fase_col = col_map.get("fase")
+    p_col = col_map.get("p")
     t_col = col_map.get("median_total_s") or col_map.get("t_total_s")
 
     if not (k_col and impl_col and t_col):
-        print(
-            "- [LEWAT] Kolom CSV RadioML belum lengkap "
-            "(butuh K, implementasi, dan median_total_s/t_total_s); Fig. 5 dilewati."
-        )
+        print("- [LEWAT] Kolom CSV RadioML belum lengkap (butuh K, implementasi, dan median_total_s/t_total_s); Fig. 5 dilewati.")
         return False
 
     if fase_col is not None:
@@ -718,8 +723,11 @@ def _plot_rml_if_available(out_root: Path, raw_dir: Path, plots_dir: Path) -> bo
 
     df[k_col] = pd.to_numeric(df[k_col], errors="coerce")
     df[t_col] = pd.to_numeric(df[t_col], errors="coerce")
-    df = df.dropna(subset=[k_col, t_col]).copy()
+    if p_col is not None:
+        df[p_col] = pd.to_numeric(df[p_col], errors="coerce")
 
+    df = df.dropna(subset=[k_col, t_col]).copy()
+    df = df[df[t_col] > 0].copy()
     if df.empty:
         print("- [LEWAT] Tidak ada baris valid (fase == 'ukur') pada CSV RadioML; Fig. 5 dilewati.")
         return False
@@ -728,56 +736,96 @@ def _plot_rml_if_available(out_root: Path, raw_dir: Path, plots_dir: Path) -> bo
     if dataset_col is not None:
         df[dataset_col] = df[dataset_col].fillna("unknown").astype(str).str.strip()
         group_cols.append(dataset_col)
-    group_cols.append(impl_col)
-    group_cols.append(k_col)
+    group_cols.extend([impl_col, k_col])
+    if p_col is not None:
+        group_cols.append(p_col)
 
     agg_spec = {"median_total_s": (t_col, "median")}
     for extra_key in (
-        "mean_total_s",
-        "std_total_s",
-        "median_h2d_s",
-        "median_kernel_s",
-        "median_d2h_s",
-        "rel_l2_c128",
-        "template_score",
+        "mean_total_s", "std_total_s", "median_h2d_s",
+        "median_kernel_s", "median_d2h_s", "rel_l2_c128", "template_score",
     ):
         ecol = col_map.get(extra_key)
         if ecol is not None:
             df[ecol] = pd.to_numeric(df[ecol], errors="coerce")
             agg_spec[extra_key] = (ecol, "median")
 
-    agg = df.groupby(group_cols, as_index=False).agg(**agg_spec)
+    agg = (
+        df.groupby(group_cols, as_index=False, dropna=False)
+        .agg(**agg_spec)
+        .sort_values(group_cols, na_position="last")
+    )
+
+    out_root.mkdir(parents=True, exist_ok=True)
+    plots_dir.mkdir(parents=True, exist_ok=True)
     rml_summary_path = out_root / "rml_summary_stats.csv"
     agg.to_csv(rml_summary_path, index=False)
     print(f"- Ringkasan RML tersimpan: {rml_summary_path}")
+    print(f"- Jumlah kelompok ringkasan: {len(agg)}")
 
     _configure_ieee_style()
-    fig, ax = plt.subplots(figsize=(3.55, 2.75), dpi=300)
-    styles = ["o-", "s-", "^-", "D-", "v--", "P-"]
+    styles = ["o-", "s-", "^-", "D-", "v--", "P-", "X--", "*-", "h--", "+-"]
 
-    series_group_cols = ([dataset_col, impl_col] if dataset_col is not None else [impl_col])
-    for idx, (keys, grp) in enumerate(agg.groupby(series_group_cols)):
-        grp = grp.sort_values(k_col)
-        label_str = " | ".join(str(x) for x in keys) if isinstance(keys, tuple) else str(keys)
-        ax.loglog(
-            grp[k_col],
-            grp["median_total_s"],
-            styles[idx % len(styles)],
-            linewidth=1.45,
-            markersize=4.8,
-            label=label_str,
+    # Pisahkan dataset ke panel masing-masing agar legenda tidak menutupi data.
+    if dataset_col is not None:
+        datasets = sorted(agg[dataset_col].dropna().astype(str).unique().tolist())
+    else:
+        datasets = ["all_datasets"]
+
+    if len(datasets) == 1:
+        fig, axes = plt.subplots(1, 1, figsize=(4.2, 3.0), dpi=300, squeeze=False)
+    else:
+        fig, axes = plt.subplots(
+            1, len(datasets), figsize=(7.2, 3.25), dpi=300,
+            sharey=True, squeeze=False
+        )
+    axes = axes.ravel()
+
+    for ax, dataset_name in zip(axes, datasets):
+        if dataset_col is not None:
+            panel = agg[agg[dataset_col].astype(str) == dataset_name].copy()
+        else:
+            panel = agg.copy()
+
+        series_group_cols = [impl_col]
+        if p_col is not None:
+            series_group_cols.append(p_col)
+
+        for idx, (keys, grp) in enumerate(
+            panel.groupby(series_group_cols, dropna=False, sort=True)
+        ):
+            grp = grp.sort_values(k_col)
+            if not isinstance(keys, tuple):
+                keys = (keys,)
+
+            label_parts = [str(keys[0])]
+            if p_col is not None and len(keys) > 1 and pd.notna(keys[1]):
+                label_parts.append(f"p={int(keys[1])}")
+
+            ax.loglog(
+                grp[k_col], grp["median_total_s"],
+                styles[idx % len(styles)],
+                linewidth=1.45, markersize=4.5,
+                label=" | ".join(label_parts),
+            )
+
+        ax.set_title(dataset_name.replace("_", " "), fontsize=8.0)
+        ax.set_xlabel("Jumlah frame, K (frame)", fontsize=8.0)
+        ax.tick_params(axis="both", which="major", labelsize=7.0)
+        ax.tick_params(axis="both", which="minor", labelsize=5.5)
+        ax.grid(True, which="both", linestyle="--", linewidth=0.35, alpha=0.55)
+        ax.legend(
+            loc="upper left", bbox_to_anchor=(0.0, -0.23),
+            ncol=2, fontsize=5.8, handlelength=1.6,
+            borderpad=0.3, labelspacing=0.25, columnspacing=0.8,
+            frameon=True,
         )
 
-    ax.set_xlabel("Jumlah frame, K (frame)", fontsize=8.0)
-    ax.set_ylabel("Waktu eksekusi median (s)", fontsize=8.0)
-    ax.tick_params(axis="both", which="major", labelsize=7.5)
-    ax.tick_params(axis="both", which="minor", labelsize=5.5)
-    ax.grid(True, which="both", linestyle="--", linewidth=0.35, alpha=0.55)
-    ax.legend(loc="best", fontsize=5.8, handlelength=1.8, borderpad=0.3, labelspacing=0.25)
-    fig.tight_layout(pad=0.45)
+    axes[0].set_ylabel("Waktu eksekusi median (s)", fontsize=8.0)
+    fig.tight_layout(pad=0.7, rect=(0, 0.12, 1, 1))
 
     out_fig = plots_dir / "rml_batch_comparison.png"
-    fig.savefig(out_fig, dpi=300, bbox_inches="tight", pad_inches=0.04)
+    fig.savefig(out_fig, dpi=300, bbox_inches="tight", pad_inches=0.08)
     plt.close(fig)
     print(f"- Grafik tersimpan: {out_fig}")
     return True
