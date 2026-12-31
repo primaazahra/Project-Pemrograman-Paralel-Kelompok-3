@@ -207,12 +207,12 @@ def run_rml(
     out_root, raw_dir, _ = _resolve_paths(output_dir)
     rml_pkl = data_dir / "RML2016.10a_dict.pkl"
     syn_npz = data_dir / "frames_sintetis_N2x128.npz"
-    rml_module = REPO_ROOT / "src" / "rml_batch.py"
+    rml_module = REPO_ROOT / "bench" / "rml_batch.py"
 
     print("[MODE RML] Memeriksa modul dan berkas uji batch 2x128...")
     missing = []
     if not rml_module.exists():
-        missing.append("src/rml_batch.py")
+        missing.append("bench/rml_batch.py")
     if not rml_pkl.exists():
         missing.append(str(rml_pkl))
     if not syn_npz.exists():
@@ -224,10 +224,10 @@ def run_rml(
         return f"LEWAT ({msg})"
 
     _ensure_repo_on_path()
-    from src import rml_batch
+    from bench import rml_batch
 
     if not hasattr(rml_batch, "run_rml_benchmark"):
-        msg = "Dilewati - src/rml_batch.py belum menyediakan fungsi run_rml_benchmark()."
+        msg = "Dilewati - bench/rml_batch.py belum menyediakan fungsi run_rml_benchmark()."
         print(f"[LEWAT] {msg}")
         return f"LEWAT ({msg})"
 
@@ -692,14 +692,19 @@ def _plot_rml_if_available(out_root: Path, raw_dir: Path, plots_dir: Path) -> bo
         print("- [LEWAT] CSV batch 2x128 RadioML belum ditemukan (Fig. 5 & TABLE IX menunggu data).")
         return False
 
-    dfs = [pd.read_csv(p) for p in rml_files]
+    dfs = []
+    for p in rml_files:
+        tmp = pd.read_csv(p)
+        tmp["_source_file"] = p.name
+        dfs.append(tmp)
     df = pd.concat(dfs, ignore_index=True)
 
     col_map = {c.lower(): c for c in df.columns}
     k_col = col_map.get("k")
     impl_col = col_map.get("implementasi")
-    t_col = col_map.get("median_total_s") or col_map.get("t_total_s")
+    dataset_col = col_map.get("dataset")
     fase_col = col_map.get("fase")
+    t_col = col_map.get("median_total_s") or col_map.get("t_total_s")
 
     if not (k_col and impl_col and t_col):
         print(
@@ -709,32 +714,58 @@ def _plot_rml_if_available(out_root: Path, raw_dir: Path, plots_dir: Path) -> bo
         return False
 
     if fase_col is not None:
-        df = df[df[fase_col].astype(str) == "ukur"].copy()
+        df = df[df[fase_col].astype(str).str.strip() == "ukur"].copy()
 
     df[k_col] = pd.to_numeric(df[k_col], errors="coerce")
     df[t_col] = pd.to_numeric(df[t_col], errors="coerce")
-    df = df.dropna(subset=[k_col, t_col])
+    df = df.dropna(subset=[k_col, t_col]).copy()
 
     if df.empty:
-        print("- [LEWAT] Tidak ada baris valid pada CSV RadioML; Fig. 5 dilewati.")
+        print("- [LEWAT] Tidak ada baris valid (fase == 'ukur') pada CSV RadioML; Fig. 5 dilewati.")
         return False
 
-    agg = df.groupby([impl_col, k_col], as_index=False).agg(
-        median_total_s=(t_col, "median"),
-    )
+    group_cols = []
+    if dataset_col is not None:
+        df[dataset_col] = df[dataset_col].fillna("unknown").astype(str).str.strip()
+        group_cols.append(dataset_col)
+    group_cols.append(impl_col)
+    group_cols.append(k_col)
+
+    agg_spec = {"median_total_s": (t_col, "median")}
+    for extra_key in (
+        "mean_total_s",
+        "std_total_s",
+        "median_h2d_s",
+        "median_kernel_s",
+        "median_d2h_s",
+        "rel_l2_c128",
+        "template_score",
+    ):
+        ecol = col_map.get(extra_key)
+        if ecol is not None:
+            df[ecol] = pd.to_numeric(df[ecol], errors="coerce")
+            agg_spec[extra_key] = (ecol, "median")
+
+    agg = df.groupby(group_cols, as_index=False).agg(**agg_spec)
+    rml_summary_path = out_root / "rml_summary_stats.csv"
+    agg.to_csv(rml_summary_path, index=False)
+    print(f"- Ringkasan RML tersimpan: {rml_summary_path}")
 
     _configure_ieee_style()
     fig, ax = plt.subplots(figsize=(3.55, 2.75), dpi=300)
-    styles = ["o-", "s-", "^-", "D-", "v--"]
-    for idx, (impl_name, grp) in enumerate(agg.groupby(impl_col)):
+    styles = ["o-", "s-", "^-", "D-", "v--", "P-"]
+
+    series_group_cols = ([dataset_col, impl_col] if dataset_col is not None else [impl_col])
+    for idx, (keys, grp) in enumerate(agg.groupby(series_group_cols)):
         grp = grp.sort_values(k_col)
+        label_str = " | ".join(str(x) for x in keys) if isinstance(keys, tuple) else str(keys)
         ax.loglog(
             grp[k_col],
             grp["median_total_s"],
             styles[idx % len(styles)],
             linewidth=1.45,
             markersize=4.8,
-            label=str(impl_name),
+            label=label_str,
         )
 
     ax.set_xlabel("Jumlah frame, K (frame)", fontsize=8.0)
@@ -742,7 +773,7 @@ def _plot_rml_if_available(out_root: Path, raw_dir: Path, plots_dir: Path) -> bo
     ax.tick_params(axis="both", which="major", labelsize=7.5)
     ax.tick_params(axis="both", which="minor", labelsize=5.5)
     ax.grid(True, which="both", linestyle="--", linewidth=0.35, alpha=0.55)
-    ax.legend(loc="best", fontsize=6.0, handlelength=1.8, borderpad=0.3, labelspacing=0.25)
+    ax.legend(loc="best", fontsize=5.8, handlelength=1.8, borderpad=0.3, labelspacing=0.25)
     fig.tight_layout(pad=0.45)
 
     out_fig = plots_dir / "rml_batch_comparison.png"
