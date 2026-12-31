@@ -1,5 +1,3 @@
-
-
 # Evaluasi Empiris Titik Break-Even CPU Multi-Core dan GPU pada Fast Fourier Transform dan Korelasi Sinyal Frekuensi Radio
 
 ## 1. Deskripsi Proyek
@@ -180,6 +178,11 @@ Project-Pemrograman-Paralel-Kelompok-3/
 │   ├── run_rml_seq.py
 │   └── validate_gpu_and_noop.py
 │
+├── data/
+│   ├── download_verified_datasets.py
+│   ├── radioml_source_sha256.txt
+│   └── LICENSE.TXT
+│
 ├── results/
 │   ├── plots/
 │   │   ├── loglog_fft.png
@@ -234,15 +237,17 @@ Project-Pemrograman-Paralel-Kelompok-3/
 └── uv.lock
 ```
 
-Catatan:
+**Catatan:**
 
 - `bench/` berisi program untuk menjalankan benchmark, pengujian korelasi batch, dan validasi GPU.
+- `data/` berisi skrip pengunduhan dataset, catatan pemeriksaan integritas SHA-256, dan informasi lisensi dataset RadioML.
 - `results/` berisi hasil pengukuran, dokumentasi pengujian, ringkasan analisis, serta visualisasi.
 - `results/raw/` berisi data mentah hasil eksperimen CPU, GPU, dan pengujian batch RadioML.
 - `results/plots/` berisi grafik perbandingan performa dan scaling.
 - `src/` berisi implementasi sequential, CPU parallel, GPU, dan pemeriksaan dataset.
 - `tests/` berisi program pengujian correctness dan pengujian antarimplementasi.
 - `verified/` digunakan untuk menyimpan dokumentasi dataset dan pengaturan berkas dataset yang dikecualikan dari repository.
+- `verified/topik_a/dataset_manifest.json` digunakan sebagai manifest utama untuk dokumentasi dataset.
 - `requirements.txt` berisi dependensi untuk lingkungan CPU.
 - `requirements-gpu.txt` berisi dependensi untuk lingkungan GPU.
 - `pyproject.toml` dan `uv.lock` digunakan untuk konfigurasi serta pengelolaan dependensi proyek.
@@ -738,4 +743,3 @@ Seluruh angka dan hasil pengujian yang disajikan dalam proyek diperoleh dari pel
 **Repository:** [Project Pemrograman Paralel Kelompok 3](https://github.com/primaazahra/Project-Pemrograman-Paralel-Kelompok-3)
 
 **Topik:** Akselerasi Pemrosesan Sinyal RF — CPU Multi-Core vs. GPU.
-
