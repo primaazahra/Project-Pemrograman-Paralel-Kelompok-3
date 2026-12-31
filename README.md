@@ -1,10 +1,12 @@
+
+
 # Evaluasi Empiris Titik Break-Even CPU Multi-Core dan GPU pada Fast Fourier Transform dan Korelasi Sinyal Frekuensi Radio
 
 ## 1. Deskripsi Proyek
 
 Proyek ini mengevaluasi performa komputasi sekuensial, CPU multi-core, dan GPU dalam pemrosesan sinyal frekuensi radio (RF) menggunakan dua operasi utama, yaitu Fast Fourier Transform (FFT) dan korelasi sinyal.
 
-Eksperimen dilakukan untuk mengetahui pengaruh ukuran data dan tingkat paralelisme terhadap waktu eksekusi, serta menentukan titik ketika GPU mulai memberikan performa lebih baik dibandingkan CPU multi-core.
+Eksperimen dilakukan untuk mengetahui pengaruh ukuran data dan tingkat paralelisme terhadap waktu eksekusi, serta mengidentifikasi rentang ukuran data ketika GPU mulai memberikan performa lebih baik dibandingkan CPU multi-core.
 
 Ukuran data yang digunakan dalam benchmark utama adalah:
 
@@ -26,7 +28,7 @@ Implementasi baseline menggunakan:
 - FFT: `numpy.fft.fft`
 - Korelasi: perulangan sekuensial menggunakan Python.
 
-Implementasi sekuensial digunakan sebagai baseline untuk membandingkan performa implementasi paralel. Baseline ini menjadi acuan pengukuran speedup absolut, sedangkan implementasi paralel dengan satu thread digunakan sebagai acuan speedup relatif.
+Implementasi sekuensial digunakan sebagai baseline untuk membandingkan performa implementasi paralel. Baseline ini menjadi acuan pengukuran absolute speedup, sedangkan implementasi paralel dengan satu thread digunakan sebagai acuan relative speedup.
 
 ### 2.2 Komputasi CPU Parallel
 
@@ -39,17 +41,15 @@ Pengujian strong scaling dilakukan menggunakan konfigurasi:
 
 `p = 1, 2, 4, 8`
 
-Implementasi korelasi Numba menggunakan backend threading OpenMP (`omp`). Jumlah thread dikonfigurasi menggunakan `set_num_threads(p)` dan diverifikasi melalui `get_num_threads()` sebelum pengukuran.
+Implementasi korelasi Numba menggunakan backend threading OpenMP (`omp`). Jumlah thread dikonfigurasi menggunakan `set_num_threads(p)` dan diperiksa melalui `get_num_threads()` sebelum pengukuran.
 
-Hasil verifikasi menunjukkan bahwa seluruh konfigurasi 1, 2, 4, dan 8 thread berhasil diterapkan sesuai target.
+Untuk mengurangi risiko oversubscription akibat penggunaan thread secara bersamaan oleh beberapa library komputasi, variabel lingkungan `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, dan `MKL_NUM_THREADS` diatur menjadi `1` sebelum library komputasi diimpor melalui program benchmark. Pengaturan jumlah thread Numba dilakukan secara terpisah menggunakan `set_num_threads(p)`.
 
-Untuk mengurangi risiko oversubscription akibat penggunaan thread secara bersamaan oleh beberapa library komputasi, variabel lingkungan `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, dan `MKL_NUM_THREADS` ditetapkan menjadi `1` sebelum library komputasi diimpor melalui program benchmark. Pengaturan jumlah thread Numba tetap dilakukan secara terpisah menggunakan `set_num_threads(p)`.
-
-FFT menggunakan implementasi SciPy yang telah dioptimalkan dan menyediakan dukungan pengaturan worker. Implementasi FFT manual menggunakan Numba tidak dipilih karena akan menambah kompleksitas algoritma dan bukan fokus utama eksperimen. Pendekatan multiprocessing juga tidak digunakan karena berpotensi menimbulkan overhead komunikasi antarproses dan pemindahan data, terutama pada ukuran sinyal yang besar.
+FFT menggunakan implementasi SciPy yang menyediakan dukungan pengaturan worker. Implementasi FFT manual menggunakan Numba tidak dipilih karena akan menambah kompleksitas algoritma dan bukan fokus utama eksperimen. Pendekatan multiprocessing juga tidak digunakan karena berpotensi menimbulkan overhead komunikasi antarproses dan pemindahan data, terutama pada ukuran sinyal yang besar.
 
 ### 2.3 Komputasi GPU
 
-Implementasi GPU menggunakan CuPy pada Google Colab dengan GPU NVIDIA T4.
+Implementasi GPU menggunakan CuPy pada Google Colab dengan GPU NVIDIA Tesla T4.
 
 Operasi yang diuji:
 
@@ -72,7 +72,7 @@ Penelitian ini menggunakan dua jenis dataset, yaitu dataset RadioML 2016.10a dan
 
 Dataset RadioML 2016.10a diperoleh dari DeepSig melalui halaman resmi [DeepSig Dataset](https://www.deepsig.ai/datasets/). Dataset ini berisi sinyal radio yang dikelompokkan berdasarkan jenis modulasi dan nilai Signal-to-Noise Ratio (SNR).
 
-Karakteristik dataset yang diperoleh adalah sebagai berikut:
+Karakteristik dataset yang digunakan adalah sebagai berikut:
 
 - Jumlah keseluruhan: 220.000 frame.
 - Jumlah kombinasi modulasi dan SNR: 220.
@@ -85,15 +85,13 @@ Sebelas jenis modulasi yang terdapat dalam dataset adalah:
 
 `8PSK`, `AM-DSB`, `AM-SSB`, `BPSK`, `CPFSK`, `GFSK`, `PAM4`, `QAM16`, `QAM64`, `QPSK`, dan `WBFM`.
 
-Berkas dataset hasil ekstraksi disimpan dengan nama `RML2016.10a_dict.pkl` pada direktori `verified/topik_a/`.
+Berkas dataset hasil ekstraksi disimpan dengan nama `RML2016.10a_dict.pkl` pada direktori lokal `verified/topik_a/`.
 
-Integritas arsip asli `RML2016.10a.tar.bz2` dan berkas hasil ekstraksi `RML2016.10a_dict.pkl` diperiksa menggunakan algoritma SHA-256. Informasi sumber unduhan, tanggal unduh, ukuran berkas, nilai hash, jumlah frame, serta indeks template dicatat dalam `data/radioml_source_sha256.txt`.
+Integritas arsip asli `RML2016.10a.tar.bz2` dan berkas hasil ekstraksi `RML2016.10a_dict.pkl` diperiksa menggunakan algoritma SHA-256. Informasi sumber unduhan, tanggal unduh, ukuran berkas, nilai hash, jumlah frame, serta indeks template didokumentasikan dalam catatan pemeriksaan integritas dataset.
 
-Dataset RadioML 2016.10a disertai lisensi Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0). Salinan informasi lisensi disimpan dalam `data/LICENSE.TXT`.
+Dataset RadioML 2016.10a disertai lisensi Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0). Penggunaan dataset mengikuti ketentuan lisensi dari DeepSig.
 
 Dataset RadioML didokumentasikan secara terpisah dari dataset sintetis. Penggunaannya pada pengujian batch dan analisis tambahan dibedakan dari benchmark utama yang menggunakan stream sinyal sintetis.
-
-Pemeriksaan SHA-256 RadioML merupakan pemeriksaan sumber dan integritas berkas secara lokal. Pemeriksaan tersebut berbeda dari mekanisme `verify --topik A [OK]` yang digunakan untuk memverifikasi dataset sintetis berdasarkan manifest proyek.
 
 ### 3.2 Dataset I/Q Sintetis
 
@@ -104,9 +102,9 @@ Dataset sintetis terdiri atas dua berkas:
 - `verified/topik_a/iq_stream_10M_complex64.npy`: rangkaian sinyal I/Q sintetis yang berisi 10.000.000 sampel dan digunakan sebagai sumber data utama untuk benchmark.
 - `verified/topik_a/frames_sintetis_N2x128.npz`: kumpulan 15.000 frame sinyal I/Q sintetis dengan dua komponen I dan Q, masing-masing sepanjang 128 sampel.
 
-Informasi dataset sintetis dicatat dalam `data/dataset_manifest.json`. Manifest memuat informasi berkas, parameter pembangkitan, dan nilai SHA-256 untuk pemeriksaan integritas dataset.
+Informasi dataset sintetis dicatat dalam `verified/topik_a/dataset_manifest.json`. Manifest digunakan sebagai dokumentasi parameter pembangkitan dan informasi integritas dataset sintetis.
 
-Pemeriksaan dataset sintetis dilakukan menggunakan skrip verifikasi yang tersedia pada proyek. Dataset yang diperiksa melalui mekanisme tersebut memperoleh status lolos verifikasi (`verify --topik A [OK]`).
+Dataset berukuran besar tidak ditampilkan sebagai bagian dari struktur file yang dilacak dalam repository. Dataset perlu disiapkan secara lokal sebelum eksperimen dijalankan.
 
 ### 3.3 Pengujian Korelasi Batch
 
@@ -125,13 +123,19 @@ Pengujian menggunakan dataset berikut:
 
 Template RadioML diambil dari frame pertama pada kombinasi `('QPSK', 18)`, dengan indeks global `199000`. Template yang sama digunakan untuk pengujian batch agar hasil perbandingan konsisten.
 
-Pengujian sequential batch menggunakan satu kali warm-up dan lima kali pengukuran. Hasil waktu dievaluasi menggunakan median, mean, dan standar deviasi.
+Pengujian sequential batch menggunakan satu kali warm-up dan lima kali pengukuran untuk setiap nilai K. Hasil waktu dievaluasi menggunakan median, mean, dan standar deviasi.
 
 Validasi hasil dilakukan menggunakan normalized relative L2 error terhadap referensi complex128 dengan ambang:
 
 `relative L2 error < 1e-4`
 
-Hasil pengujian disimpan dalam `results/raw/rml_seq_results.csv`. Pengujian ini merupakan eksperimen tambahan untuk korelasi batch dan tidak menggantikan benchmark utama FFT serta korelasi stream.
+Hasil pengujian batch disimpan secara terpisah dalam beberapa berkas:
+
+- `results/raw/rml_cpu_results.csv`
+- `results/raw/rml_gpu_results.csv`
+- `results/raw/rml_seq_results.csv`
+
+Hasil pengujian tersebut digunakan dalam analisis perbandingan performa korelasi batch antara CPU sequential dan GPU. Pengujian ini merupakan eksperimen tambahan dan tidak menggantikan benchmark utama FFT serta korelasi stream.
 
 ### 3.4 Parameter Pengujian
 
@@ -147,8 +151,9 @@ Hasil pengujian disimpan dalam `results/raw/rml_seq_results.csv`. Pengujian ini 
 | Konfigurasi thread CPU | 1, 2, 4, 8 |
 | Pengulangan pengukuran | Minimal 5 kali |
 | Ambang relative L2 error | < 10⁻⁴ |
-| Label mesin CPU | `laptop_elsa` |
-| Label mesin GPU | `nailacolab_t4` |
+| Label mesin CPU benchmark utama | `laptop_elsa` |
+| Label mesin CPU sequential batch | `laptop_fathiya` |
+| Label mesin GPU batch | `nailacolab_t4` |
 
 Template korelasi benchmark utama diambil dari 128 sampel pertama sinyal, yaitu `stream[:128]`. Korelasi menggunakan mode valid, sehingga panjang output adalah `N - 128 + 1`.
 
@@ -168,23 +173,37 @@ Struktur utama repository proyek adalah sebagai berikut:
 Project-Pemrograman-Paralel-Kelompok-3/
 │
 ├── bench/
+│   ├── __init__.py
+│   ├── control_fft_order.py
+│   ├── rml_batch.py
 │   ├── run.py
-│   └── run_rml_seq.py
-│
-├── data/
-│   ├── dataset_manifest.json
-│   ├── download_verified_datasets.py
-│   ├── LICENSE.TXT
-│   └── radioml_source_sha256.txt
+│   ├── run_rml_seq.py
+│   └── validate_gpu_and_noop.py
 │
 ├── results/
 │   ├── plots/
+│   │   ├── loglog_fft.png
+│   │   ├── loglog_korelasi.png
+│   │   ├── readme
+│   │   ├── rml_batch_comparison.png
+│   │   ├── scaling_fft_N10000000.png
+│   │   └── scaling_korelasi_N10000000.png
+│   │
 │   ├── raw/
 │   │   ├── cpu_results.csv
 │   │   ├── gpu_results.csv
-│   │   ├── gpu_correctness_validation.csv
+│   │   ├── readme
+│   │   ├── rml_cpu_results.csv
 │   │   ├── rml_gpu_results.csv
 │   │   └── rml_seq_results.csv
+│   │
+│   ├── breakeven_summary.csv
+│   ├── cpu_correctness_validation.csv
+│   ├── cross_test_log.txt
+│   ├── gpu_control_and_noop_log.txt
+│   ├── gpu_correctness_validation.csv
+│   ├── readme
+│   ├── rml_summary_stats.csv
 │   ├── scaling_metrics.csv
 │   └── summary_stats.csv
 │
@@ -192,38 +211,43 @@ Project-Pemrograman-Paralel-Kelompok-3/
 │   ├── cpu_parallel.py
 │   ├── gpu_cupy.py
 │   ├── inspect_dataset.py
+│   ├── readme
 │   └── sequential.py
 │
 ├── tests/
+│   ├── readme
 │   ├── test_correctness.py
 │   └── test_cross_implementation.py
 │
 ├── verified/
-│   └── topik_a/
-│       ├── .gitignore
-│       ├── dataset_manifest.json
-│       └── readme
+│   ├── topik_a/
+│   │   ├── dataset_manifest.json
+│   │   ├── readme
+│   │   └── .gitignore
+│   └── .gitignore
 │
 ├── .gitignore
 ├── README.md
+├── pyproject.toml
 ├── requirements-gpu.txt
-└── requirements.txt
+├── requirements.txt
+└── uv.lock
 ```
 
 Catatan:
 
-- `bench/` berisi program untuk menjalankan benchmark dan analisis.
-- `data/` berisi skrip penyiapan dataset serta dokumentasi sumber, integritas, dan lisensi dataset.
+- `bench/` berisi program untuk menjalankan benchmark, pengujian korelasi batch, dan validasi GPU.
+- `results/` berisi hasil pengukuran, dokumentasi pengujian, ringkasan analisis, serta visualisasi.
+- `results/raw/` berisi data mentah hasil eksperimen CPU, GPU, dan pengujian batch RadioML.
+- `results/plots/` berisi grafik perbandingan performa dan scaling.
 - `src/` berisi implementasi sequential, CPU parallel, GPU, dan pemeriksaan dataset.
-- `tests/` berisi pengujian correctness dan pengujian antarimplementasi.
-- `verified/topik_a/` digunakan untuk menyimpan dataset yang telah disiapkan dan diverifikasi beserta manifest dan dokumentasinya.
-- `results/raw/` digunakan untuk menyimpan hasil eksperimen mentah.
-- `results/plots/` digunakan untuk menyimpan visualisasi hasil eksperimen.
-- Berkas dataset berukuran besar tidak harus disimpan dalam repository dan dapat dikecualikan melalui `.gitignore`.
-- Dataset harus tersedia secara lokal sesuai struktur direktori yang ditentukan sebelum benchmark dijalankan.
-- Hasil eksperimen CSV dapat disimpan secara lokal dan dibagikan sesuai kebutuhan dokumentasi proyek.
+- `tests/` berisi program pengujian correctness dan pengujian antarimplementasi.
+- `verified/` digunakan untuk menyimpan dokumentasi dataset dan pengaturan berkas dataset yang dikecualikan dari repository.
+- `requirements.txt` berisi dependensi untuk lingkungan CPU.
+- `requirements-gpu.txt` berisi dependensi untuk lingkungan GPU.
+- `pyproject.toml` dan `uv.lock` digunakan untuk konfigurasi serta pengelolaan dependensi proyek.
 
-Daftar file hasil eksperimen di atas menunjukkan nama file yang digunakan dalam proyek. Ketersediaan setiap file pada repository bergantung pada hasil unggahan dan pembagian tugas anggota kelompok.
+Berkas dataset berukuran besar tidak harus disimpan dalam repository. Dataset harus tersedia secara lokal sesuai struktur direktori yang ditentukan sebelum benchmark dijalankan.
 
 ## 5. Lingkungan Eksperimen
 
@@ -231,7 +255,7 @@ Pengujian CPU dan GPU dilakukan pada lingkungan yang berbeda. Karena itu, spesif
 
 ### 5.1 Lingkungan CPU
 
-Pengujian CPU dilakukan pada laptop ASUS Vivobook K3605VC.
+Pengujian CPU utama dilakukan pada laptop ASUS Vivobook K3605VC.
 
 | Komponen | Spesifikasi |
 |---|---|
@@ -313,13 +337,13 @@ OPENBLAS_NUM_THREADS=1
 MKL_NUM_THREADS=1
 ```
 
-Ketiga variabel tersebut ditetapkan sebelum library komputasi diimpor melalui program benchmark dengan mekanisme `os.environ.setdefault()`.
+Ketiga variabel tersebut diatur sebelum library komputasi diimpor melalui program benchmark. Pengaturan ini digunakan untuk membatasi thread bawaan library agar tidak terjadi penggunaan thread berlebihan ketika pengujian paralel dijalankan.
 
 Numba menggunakan backend OpenMP (`omp`). Jumlah thread korelasi dikonfigurasi menggunakan `set_num_threads(p)` dan diperiksa menggunakan `get_num_threads()`.
 
-Pengujian verifikasi menunjukkan bahwa konfigurasi target 1, 2, 4, dan 8 thread berhasil diterapkan sesuai jumlah thread yang dikembalikan oleh Numba, termasuk ketika ketiga variabel lingkungan tersebut bernilai `1`.
+Pengujian korelasi menggunakan konfigurasi target 1, 2, 4, dan 8 thread.
 
-SciPy FFT menggunakan parameter `workers=p` untuk mengatur worker pada operasi FFT. Pengujian fungsi FFT berhasil dijalankan pada konfigurasi `workers=1, 2, 4, dan 8`.
+SciPy FFT menggunakan parameter `workers=p` untuk mengatur worker pada operasi FFT.
 
 Python yang digunakan merupakan standard GIL build dengan GIL aktif. Paralelisme korelasi Numba dijalankan melalui kode native yang dikompilasi dengan backend OpenMP, sedangkan pengaturan worker FFT dilakukan melalui mekanisme SciPy.
 
@@ -358,7 +382,7 @@ verified/topik_a/
 └── frames_sintetis_N2x128.npz
 ```
 
-Informasi dataset sintetis dapat diperiksa melalui `data/dataset_manifest.json`. Skrip penyiapan dataset tersedia pada `data/download_verified_datasets.py`.
+Informasi dataset sintetis dapat diperiksa melalui `verified/topik_a/dataset_manifest.json`.
 
 Dataset RadioML 2016.10a merupakan dataset terpisah yang diperoleh dari situs resmi DeepSig. Berkas hasil ekstraksinya adalah:
 
@@ -366,17 +390,15 @@ Dataset RadioML 2016.10a merupakan dataset terpisah yang diperoleh dari situs re
 verified/topik_a/RML2016.10a_dict.pkl
 ```
 
-Informasi sumber unduhan dan integritas dataset RadioML dicatat dalam `data/radioml_source_sha256.txt`, sedangkan informasi lisensinya tersedia dalam `data/LICENSE.TXT`.
-
-File dataset aktual tidak otomatis tersedia melalui clone repository apabila dikecualikan dari Git. Oleh karena itu, dataset perlu disiapkan secara terpisah sebelum digunakan. Setelah penyiapan, pastikan nama, lokasi, dan integritas berkas sesuai dengan dokumentasi yang tersedia.
+Berkas dataset aktual tidak otomatis tersedia melalui clone repository apabila dikecualikan dari Git. Oleh karena itu, dataset perlu disiapkan secara terpisah sebelum digunakan. Setelah penyiapan, pastikan nama, lokasi, dan integritas berkas sesuai dengan dokumentasi yang tersedia.
 
 ## 7. Menjalankan Eksperimen
 
-Benchmark dijalankan melalui `bench/run.py` dengan tiga mode utama.
+Benchmark utama dijalankan melalui `bench/run.py`.
 
 ### 7.1 Benchmark CPU
 
-Jalankan pada laptop lokal atau WSL2:
+Jalankan pada lingkungan CPU lokal atau WSL2:
 
 ```bash
 python bench/run.py --mode cpu
@@ -392,7 +414,7 @@ Benchmark CPU mencakup pengujian FFT dan korelasi menggunakan implementasi sekue
 
 Pengukuran CPU menggunakan `time.perf_counter()`. Setiap konfigurasi menjalani warm-up sebelum pengukuran utama, dengan minimal lima pengulangan pengukuran. Waktu kompilasi awal JIT Numba dicatat secara terpisah pada fase `cold_start_jit` agar tidak tercampur dengan waktu eksekusi normal.
 
-**Catatan:** Program tidak akan menimpa file CPU hasil benchmark yang sudah ada dan tidak kosong. Amankan hasil sebelumnya sebelum menjalankan ulang benchmark.
+**Catatan:** Amankan hasil benchmark sebelumnya sebelum menjalankan ulang program agar data pengukuran yang sudah tersedia tidak hilang.
 
 ### 7.2 Benchmark GPU
 
@@ -451,18 +473,41 @@ Pengujian dilakukan dengan satu warm-up dan lima pengukuran untuk setiap nilai K
 results/raw/rml_seq_results.csv
 ```
 
-CSV tersebut memuat informasi dataset, ukuran batch K, implementasi, jumlah thread, fase pengukuran, median, mean, standar deviasi, relative L2 error, status validasi, informasi template, dan label mesin.
-
 Pengujian mencakup:
 
 - RadioML 2016.10a: K = 1.000, 10.000, 100.000, dan 220.000.
 - Frame sintetis: K = 1.000, 10.000, dan 15.000.
 
-### 7.4 Analisis Hasil
+### 7.4 Pengujian CPU dan GPU Batch RadioML
 
-Analisis dilakukan setelah file CSV hasil CPU dan GPU tersedia.
+Hasil pengujian korelasi batch dicatat secara terpisah dalam:
 
-Pastikan kedua file berada dalam direktori:
+```text
+results/raw/
+├── rml_cpu_results.csv
+├── rml_gpu_results.csv
+└── rml_seq_results.csv
+```
+
+Ketiga file tersebut merupakan hasil pengujian batch yang berbeda dan dipertahankan sebagai file terpisah. Hasilnya digunakan dalam analisis tambahan perbandingan performa korelasi batch.
+
+Ringkasan hasil analisis batch tersedia dalam:
+
+```text
+results/rml_summary_stats.csv
+```
+
+Visualisasi perbandingan batch tersedia dalam:
+
+```text
+results/plots/rml_batch_comparison.png
+```
+
+### 7.5 Analisis Hasil
+
+Analisis benchmark utama dilakukan setelah file CSV hasil CPU dan GPU tersedia.
+
+File hasil pengukuran utama berada dalam:
 
 ```text
 results/raw/
@@ -470,24 +515,27 @@ results/raw/
 └── gpu_results.csv
 ```
 
-Jalankan:
+Analisis dijalankan melalui:
 
 ```bash
 python bench/run.py --mode analyze
 ```
 
-Program akan menghasilkan:
+Hasil analisis yang tersedia dalam repository meliputi:
 
 - `results/summary_stats.csv`
 - `results/scaling_metrics.csv`
+- `results/breakeven_summary.csv`
 - Grafik perbandingan waktu eksekusi pada `results/plots/`
 - Grafik strong scaling pada `results/plots/`
 
-Mode analisis membaca file CPU dan GPU yang tersedia di `results/raw/`. Jika salah satu file belum tersedia, perbandingan gabungan CPU dan GPU belum dapat dilakukan secara lengkap.
+Analisis tambahan korelasi batch RadioML didokumentasikan secara terpisah dari hasil benchmark utama.
 
-## 8. Format Data CSV
+## 8. Format Data CSV dan Dokumentasi Hasil
 
-Data mentah CPU dan GPU menggunakan struktur kolom berikut:
+Data mentah CPU dan GPU menggunakan struktur kolom yang mencakup informasi operasi, implementasi, ukuran data, jumlah thread, identitas pengukuran, fase, waktu eksekusi, dan identitas mesin.
+
+Kolom yang digunakan pada hasil benchmark utama meliputi:
 
 | Kolom | Keterangan |
 |---|---|
@@ -530,35 +578,47 @@ Fase pengukuran yang digunakan:
 
 Fase warm-up dan cold start dipisahkan dari fase ukur agar waktu kompilasi dan inisialisasi tidak tercampur dengan pengukuran utama.
 
-### 8.1 Format CSV Sequential Batch RadioML
+### 8.1 Hasil Pengujian Korelasi Batch
 
-Hasil pengujian sequential batch disimpan secara terpisah dalam `results/raw/rml_seq_results.csv`.
+Hasil korelasi batch disimpan dalam file terpisah di `results/raw/`:
 
-Kolom yang digunakan:
+- `rml_cpu_results.csv`
+- `rml_gpu_results.csv`
+- `rml_seq_results.csv`
 
-| Kolom | Keterangan |
+Ringkasan statistik pengujian batch disimpan dalam `results/rml_summary_stats.csv`, sedangkan visualisasinya tersedia dalam `results/plots/rml_batch_comparison.png`.
+
+Identitas mesin pada hasil pengujian batch:
+
+- `laptop_fathiya`: pengujian sequential batch pada laptop Fathiya.
+- `nailacolab_t4`: pengujian GPU batch pada Google Colab dengan NVIDIA T4.
+
+Sementara itu, `laptop_elsa` digunakan sebagai label mesin pada benchmark CPU utama.
+
+CSV pengujian batch tidak menggantikan format CSV benchmark utama karena tujuan dan parameter pengujiannya berbeda.
+
+### 8.2 Ringkasan Hasil dan Visualisasi
+
+File hasil analisis yang tersedia dalam direktori `results/` meliputi:
+
+| File | Keterangan |
 |---|---|
-| dataset | Identitas dataset |
-| K | Jumlah frame yang diproses |
-| implementasi | Implementasi yang digunakan |
-| p | Jumlah thread |
-| fase | Warm-up atau ukur |
-| median_total_s | Median waktu total |
-| mean_total_s | Rata-rata waktu total |
-| std_total_s | Standar deviasi waktu total |
-| rel_l2_c128 | Relative L2 error terhadap referensi complex128 |
-| pass_1e4 | Status validasi ambang error |
-| has_template | Indikator keberadaan template |
-| template_score | Nilai absolut skor template |
-| template_is_max | Indikator apakah skor template merupakan maksimum |
-| mesin | Identitas mesin pengujian |
+| `summary_stats.csv` | Ringkasan statistik hasil benchmark |
+| `scaling_metrics.csv` | Metrik pengukuran scaling |
+| `breakeven_summary.csv` | Ringkasan analisis break-even |
+| `cpu_correctness_validation.csv` | Dokumentasi validasi correctness CPU |
+| `gpu_correctness_validation.csv` | Dokumentasi validasi correctness GPU |
+| `cross_test_log.txt` | Dokumentasi pengujian antarimplementasi |
+| `gpu_control_and_noop_log.txt` | Dokumentasi pengujian kontrol dan no-op GPU |
+| `rml_summary_stats.csv` | Ringkasan hasil pengujian korelasi batch RadioML |
 
-Label mesin yang digunakan:
+Visualisasi yang tersedia pada `results/plots/` meliputi:
 
-- `laptop_elsa`: benchmark CPU lokal.
-- `nailacolab_t4`: benchmark GPU Google Colab T4.
-
-CSV sequential batch tersebut tidak menggantikan format CSV benchmark utama karena tujuan dan parameter pengujiannya berbeda.
+- `loglog_fft.png`
+- `loglog_korelasi.png`
+- `rml_batch_comparison.png`
+- `scaling_fft_N10000000.png`
+- `scaling_korelasi_N10000000.png`
 
 ## 9. Metrik Evaluasi
 
@@ -635,13 +695,18 @@ PYTHONPATH=. python -m pytest tests/test_cross_implementation.py
 
 Pengujian memeriksa kesesuaian bentuk output, tipe data, dan normalized relative L2 error terhadap hasil referensi.
 
-Validasi GPU juga didokumentasikan melalui `gpu_correctness_validation.csv`. Hasil pengujian korelasi batch GPU dicatat secara terpisah dalam `rml_gpu_results.csv`.
+Dokumentasi validasi correctness tersedia dalam:
+
+- `results/cpu_correctness_validation.csv`
+- `results/gpu_correctness_validation.csv`
+- `results/cross_test_log.txt`
+- `results/gpu_control_and_noop_log.txt`
 
 ## 11. Pembagian Tugas Kelompok
 
 | Anggota | Tanggung Jawab |
 |---|---|
-| Fathiya | Penyiapan dan verifikasi dataset, implementasi baseline sequential, pengujian sequential batch RadioML, pemeriksaan cross-test, serta penyusunan dokumentasi dataset dan bagian Pendahuluan, Dataset, Acknowledgment/AI disclosure, dan References. |
+| Fathiya | Penyiapan dan dokumentasi dataset, implementasi baseline sequential, pengujian sequential batch RadioML, pemeriksaan cross-test, serta penyusunan bagian Pendahuluan, Dataset, Acknowledgment/AI disclosure, dan References. |
 | Elsa | Implementasi dan eksperimen CPU parallel serta dokumentasi lingkungan eksperimen CPU. |
 | Naila | Implementasi dan eksperimen GPU CuPy serta dokumentasi validasi dan lingkungan GPU. |
 | Prima | Integrasi benchmark, analisis metrik, visualisasi, analisis break-even, serta penyusunan bagian awal dan kesimpulan paper. |
@@ -656,7 +721,7 @@ Luaran utama proyek meliputi:
 4. Grafik perbandingan performa CPU dan GPU.
 5. Analisis empiris titik break-even CPU multi-core dan GPU.
 6. Dokumentasi lingkungan eksperimen dan prosedur reproduksi.
-7. Dokumentasi sumber dan integritas dataset yang digunakan dalam penelitian.
+7. Dokumentasi parameter dan integritas dataset.
 8. Pengujian korelasi batch pada RadioML 2016.10a dan frame I/Q sintetis.
 9. Validasi correctness untuk memastikan kesesuaian hasil antarimplementasi.
 
@@ -666,10 +731,11 @@ Tim mengucapkan terima kasih kepada seluruh anggota kelompok yang telah berkontr
 
 Dalam proses pengerjaan proyek, Artificial Intelligence (AI) digunakan sebagai alat bantu dalam pengembangan dan pemeriksaan beberapa bagian kode program, penyusunan skrip pembangkitan serta verifikasi dataset, penelusuran solusi terhadap kesalahan program, dan penyuntingan dokumentasi. Setiap kode dan saran yang diperoleh melalui bantuan AI tetap diperiksa serta diuji kembali oleh anggota kelompok sebelum digunakan.
 
-Seluruh angka dan hasil pengujian yang disajikan dalam proyek diperoleh dari pelaksanaan eksperimen dan berkas hasil pengukuran. Informasi verifikasi dataset didasarkan pada hasil pemeriksaan integritas berkas yang dijalankan. AI tidak digunakan untuk membuat atau memanipulasi hasil eksperimen. Seluruh anggota kelompok tetap bertanggung jawab atas pemahaman, pemeriksaan, dan validitas kode, metode, data, serta hasil penelitian yang disajikan.
+Seluruh angka dan hasil pengujian yang disajikan dalam proyek diperoleh dari pelaksanaan eksperimen dan berkas hasil pengukuran. Informasi integritas dataset didasarkan pada pemeriksaan berkas dan dokumentasi manifest yang tersedia. AI tidak digunakan untuk membuat atau memanipulasi hasil eksperimen. Seluruh anggota kelompok tetap bertanggung jawab atas pemahaman, pemeriksaan, dan validitas kode, metode, data, serta hasil penelitian yang disajikan.
 
 ---
 
 **Repository:** [Project Pemrograman Paralel Kelompok 3](https://github.com/primaazahra/Project-Pemrograman-Paralel-Kelompok-3)
 
 **Topik:** Akselerasi Pemrosesan Sinyal RF — CPU Multi-Core vs. GPU.
+
