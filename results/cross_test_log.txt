@@ -1,0 +1,15 @@
+test_correlation_sequential_vs_numba (tests.test_cross_implementation.CrossImplementationCPUTest.test_correlation_sequential_vs_numba) ... ok
+test_fft_numpy_vs_scipy (tests.test_cross_implementation.CrossImplementationCPUTest.test_fft_numpy_vs_scipy) ... ok
+test_correlation_three_implementations (tests.test_cross_implementation.CrossImplementationGPUTest.test_correlation_three_implementations) ... skipped 'GPU NVIDIA/CuPy tidak tersedia. Jalankan di Colab T4.'
+test_fft_three_implementations (tests.test_cross_implementation.CrossImplementationGPUTest.test_fft_three_implementations) ... skipped 'GPU NVIDIA/CuPy tidak tersedia. Jalankan di Colab T4.'
+
+----------------------------------------------------------------------
+Ran 4 tests in 10.968s
+
+OK (skipped=2)
+Jumlah thread pengujian CPU: 4
+Korelasi CPU N=10000: error=1.93342359e-07
+Korelasi CPU N=100000: error=1.97520122e-07
+FFT CPU N=10000: error=1.48108824e-07
+FFT CPU N=100000: error=1.66832807e-07
+FFT CPU N=1000000: error=1.82938885e-07
