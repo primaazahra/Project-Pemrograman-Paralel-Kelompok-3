@@ -1,0 +1,9 @@
+operasi,implementasi,N,M,ref_dtype,rel_l2_error,tol,status,mesin
+fft,cupy_fft,10000,,complex128,1.938905e-07,1e-4,Lolos,nailacolab_t4
+korelasi,cupy_korelasi,10000,128,complex128,1.910246e-07,1e-4,Lolos,nailacolab_t4
+fft,cupy_fft,100000,,complex128,2.463239e-07,1e-4,Lolos,nailacolab_t4
+korelasi,cupy_korelasi,100000,128,complex128,1.960266e-07,1e-4,Lolos,nailacolab_t4
+fft,cupy_fft,1000000,,complex128,2.919156e-07,1e-4,Lolos,nailacolab_t4
+korelasi,cupy_korelasi,1000000,128,complex128,1.958172e-07,1e-4,Lolos,nailacolab_t4
+fft,cupy_fft,10000000,,complex128,2.934817e-07,1e-4,Lolos,nailacolab_t4
+korelasi,cupy_korelasi,10000000,128,complex128,1.954494e-07,1e-4,Lolos,nailacolab_t4
