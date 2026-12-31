@@ -1,0 +1,35 @@
+LOG TAMBAHAN PENGUJIAN GPU (mesin: nailacolab_t4)
+Lingkungan: Google Colab Tesla T4 (VRAM 15360 MiB, driver 580.82.07, CUDA 13.0)
+Stack: Python 3.13.18 (GIL aktif), CuPy 14.0.1, NumPy 2.4.6, SciPy 1.16.3, Pandas 2.2.3
+Catatan: Salinan teks dari output sesi Google Colab T4.
+
+========================================================================
+1. UJI KONTROL PEMBALIKAN URUTAN PLAN cuFFT (setelah Restart session)
+========================================================================
+Skrip: bench/control_cufft_order.py
+Catatan sumber: Angka 106,37 ms dan 0,77 ms berasal dari uji kontrol
+sendiri di Colab T4 (BUKAN dari paper/referensi eksternal).
+Urutan pemanggilan dibalik: N=100000 dipanggil pertama, baru N=10000.
+
+Output:
+N=    100000 -> 106.37 ms
+N=     10000 -> 0.77 ms
+N=   1000000 -> 1.13 ms
+N=  10000000 -> 3.45 ms
+
+========================================================================
+2. VALIDASI GALAT RELATIF L2 GPU & OVERHEAD KERNEL KOSONG (noop CUDA)
+========================================================================
+Skrip: bench/validate_gpu_and_noop.py (dijalankan 31 Des 2026)
+Output CSV validasi: results/gpu_correctness_validation.csv
+Referensi: complex128 (tol < 1e-4, M = 128 untuk korelasi)
+Noop: 5 warm-up, 50 run ukur, cp.cuda.get_elapsed_time & time.perf_counter
+
+Output:
+N=     10000 | FFT err=1.939e-07 (Lolos) | Corr err=1.910e-07 (Lolos)
+N=    100000 | FFT err=2.463e-07 (Lolos) | Corr err=1.960e-07 (Lolos)
+N=   1000000 | FFT err=2.919e-07 (Lolos) | Corr err=1.958e-07 (Lolos)
+N=  10000000 | FFT err=2.935e-07 (Lolos) | Corr err=1.954e-07 (Lolos)
+Disimpan: /content/results/gpu_correctness_validation.csv
+Noop (GPU event, 50 run): median=0.008736 ms (8.74 us) | mean=0.009286 ± 0.002365 ms
+Noop (Host+sync, 50 run): median=0.017530 ms (17.53 us) | mean=0.018624 ± 0.004685 ms
